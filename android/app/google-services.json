@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "824539472679",
+    "project_id": "dozzax-9687a",
+    "storage_bucket": "dozzax-9687a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:824539472679:android:07a60c8b51a2d34f28bf02",
+        "android_client_info": {
+          "package_name": "com.example.dozzax"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCOSykL6TtGTC_3YCDWBBNblwOtrZg0tU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
