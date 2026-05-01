@@ -2,9 +2,11 @@ import 'package:dozzax/constructor/myProjects/AmoProductConstractor.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dozzax/theme/app_colors.dart';
+import 'package:dozzax/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PortfolioPage extends StatefulWidget {
+    PortfolioPage({Key? key}) : super(key: key);
   @override
   State<PortfolioPage> createState() => _PortfolioPageState();
 }
@@ -61,12 +63,13 @@ class _PortfolioPageState extends State<PortfolioPage> {
 
   Widget _buildPortfolioHeader(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final localizations = AppLocalizations.of(context);
     return Container(
       padding: EdgeInsets.only(top: 120, bottom: 60),
       child: Column(
         children: [
           Text(
-            "SHOWCASING EXCELLENCE",
+            localizations.showcasingExcellence,
             style: GoogleFonts.lexend(
               color: AppColors.primary,
               letterSpacing: 4,
@@ -76,7 +79,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
           ),
           SizedBox(height: 15),
           Text(
-            "Built with Flutter. Scaled for Business.",
+            localizations.builtWithFlutter,
             textAlign: TextAlign.center,
             style: GoogleFonts.lexend(
               fontSize: 40,
@@ -88,7 +91,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(
-              "Explore our diverse range of mobile, desktop, and web solutions developed for clients across the Middle East.",
+              localizations.portfolioDescription,
               textAlign: TextAlign.center,
               style: GoogleFonts.lexend(
                 color: isDark
@@ -155,7 +158,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
                         ],
                       ),
               ),
-              child: (project.imageUrl != null && project.imageUrl.isNotEmpty)
+              child: project.imageUrl.isNotEmpty
                   ? Image.network(
                       project.imageUrl,
                       fit: BoxFit.contain,
@@ -222,6 +225,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
   }
 
   Widget _buildCategoryTag(String category) {
+    final localizations = AppLocalizations.of(context);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -229,7 +233,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
         borderRadius: BorderRadius.circular(5),
       ),
       child: Text(
-        category,
+        localizations.uncategorized,
         style: GoogleFonts.lexend(
           color: AppColors.primary,
           fontSize: 10,
@@ -240,11 +244,12 @@ class _PortfolioPageState extends State<PortfolioPage> {
   }
 
   Widget _buildDetailsLink(BuildContext context, bool isDark, int projectId) {
+    final localizations = AppLocalizations.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          "Details",
+          localizations.details,
           style: GoogleFonts.lexend(
             fontWeight: FontWeight.bold,
             color: isDark ? AppColors.darkText : AppColors.lightText,
@@ -268,6 +273,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
 
   Widget _buildTechStackSection(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final localizations = AppLocalizations.of(context);
     return Container(
       padding: EdgeInsets.symmetric(vertical: 120, horizontal: 50),
       child: Column(
@@ -278,7 +284,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
           ),
           SizedBox(height: 60),
           Text(
-            "THE CORE ENGINE",
+            localizations.coreEngine,
             style: GoogleFonts.lexend(
               color: isDark
                   ? AppColors.darkTextSecondary
@@ -293,11 +299,11 @@ class _PortfolioPageState extends State<PortfolioPage> {
             runSpacing: 30,
             alignment: WrapAlignment.center,
             children: [
-              _techItem(context, "Flutter", Icons.flutter_dash),
-              _techItem(context, "Firebase", Icons.local_fire_department),
-              _techItem(context, "Supabase", Icons.storage),
-              _techItem(context, "REST API", Icons.api),
-              _techItem(context, "SQL/NoSQL", Icons.dns),
+              _techItem(context, localizations.flutter, Icons.flutter_dash),
+              _techItem(context, localizations.firebase, Icons.local_fire_department),
+              _techItem(context, localizations.supabase, Icons.storage),
+              _techItem(context, localizations.restApi, Icons.api),
+              _techItem(context, localizations.sqlNoSql, Icons.dns),
             ],
           ),
         ],

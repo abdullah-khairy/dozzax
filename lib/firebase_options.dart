@@ -40,14 +40,14 @@ class DefaultFirebaseOptions {
     }
   }
 
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyAc8U2f0pokH1xCrsPY1r4stRqdWKext00',
-    appId: '1:824539472679:web:10c7d4d50bea36d428bf02',
-    messagingSenderId: '824539472679',
-    projectId: 'dozzax-9687a',
-    authDomain: 'dozzax-9687a.firebaseapp.com',
-    storageBucket: 'dozzax-9687a.firebasestorage.app',
-  );
+static const FirebaseOptions web = FirebaseOptions(
+  apiKey: 'AIzaSyAc8U2f0pokH1xCrsPY1r4stRqdWKext00',
+  appId: '1:824539472679:web:10c7d4d50bea36d428bf02',
+  messagingSenderId: '824539472679',
+  projectId: 'dozzax-9687a',
+  authDomain: 'dozzax.com', // قم بتغييرها هنا لتطابق الدومين الخاص بك
+  storageBucket: 'dozzax-9687a.firebasestorage.app',
+);
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDCOSykL6TtGTC_3YCDWBBNblwOtrZg0tU',

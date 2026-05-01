@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dozzax/theme/app_colors.dart';
+import 'package:dozzax/l10n/app_localizations.dart';
 
 import '../models/requestClient.dart';
 
@@ -44,12 +45,13 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
 
   Widget _buildHeader() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final localizations = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 60),
       child: Column(
         children: [
           Text(
-            "PROJECT ESTIMATOR",
+            localizations.projectEstimator,
             style: GoogleFonts.lexend(
               color: AppColors.primary,
               letterSpacing: 4,
@@ -58,7 +60,7 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
           ),
           const SizedBox(height: 15),
           Text(
-            "Tailor-made for your business",
+            localizations.tailorMade,
             textAlign: TextAlign.center,
             style: GoogleFonts.lexend(
               fontSize: 36,
@@ -98,6 +100,7 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
 
   Widget _buildEstimationCard(RequestClient controller) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final localizations = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(40),
       decoration: BoxDecoration(
@@ -109,7 +112,7 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "1. Select Features",
+            localizations.selectFeatures,
             style: GoogleFonts.lexend(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 25),
@@ -131,7 +134,7 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
           ),
           const SizedBox(height: 40),
           Text(
-            "2. UI/UX Complexity",
+            localizations.uiuxComplexity,
             style: GoogleFonts.lexend(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           Slider(
@@ -150,6 +153,7 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
   }
 
   Widget _buildResultDisplay(RequestClient controller) {
+    final localizations = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(25),
       decoration: BoxDecoration(
@@ -160,8 +164,8 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _statItem("Approx. Price", "\$${controller.totalEstimate}+"),
-          _statItem("Delivery Time", "${controller.totalWeeks}"),
+          _statItem(localizations.approxPrice, "\$${controller.totalEstimate}+"),
+          _statItem(localizations.deliveryTime, "${controller.totalWeeks}"),
         ],
       ),
     );
@@ -177,19 +181,20 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
   }
 
   Widget _buildContactForm(RequestClient controller) {
+    final localizations = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "3. Finalize Request",
+          localizations.finalizeRequest,
           style: GoogleFonts.lexend(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 25),
-        _buildTextField("Full Name", Icons.person_outline, controller: controller.nameController),
+        _buildTextField(localizations.fullName, Icons.person_outline, controller: controller.nameController),
         const SizedBox(height: 15),
-        _buildTextField("WhatsApp / Phone", Icons.phone_outlined, isPhone: true, controller: controller.phoneController),
+        _buildTextField(localizations.whatsappPhone, Icons.phone_outlined, isPhone: true, controller: controller.phoneController),
         const SizedBox(height: 15),
-        _buildTextField("Project Details", Icons.description_outlined, isMultiline: true, controller: controller.detailsController),
+        _buildTextField(localizations.projectDetails, Icons.description_outlined, isMultiline: true, controller: controller.detailsController),
         const SizedBox(height: 30),
         SizedBox(
           width: double.infinity,
@@ -202,35 +207,51 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
             ),
             child: controller.isSending
                 ? const CircularProgressIndicator(color: Colors.white)
-                : Text("Submit to Dozza X", style: GoogleFonts.lexend(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                : Text(AppLocalizations.of(context).submitRequest, style: GoogleFonts.lexend(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildTextField(String hint, IconData icon, {bool isMultiline = false, bool isPhone = false, required TextEditingController controller}) {
+Widget _buildTextField(String hint, IconData icon, {bool isMultiline = false, bool isPhone = false, required TextEditingController controller}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return TextField(
       controller: controller,
-      maxLines: isMultiline ? 4 : 1,
-      keyboardType: isPhone ? TextInputType.phone : TextInputType.text,
+      // إذا كان متعدد الأسطر، نجعله null ليتمدد تلقائياً، وإلا نثبته على سطر واحد
+      maxLines: isMultiline ? null : 1,
+      // في حالة تعدد الأسطر، يفضل جعل نوع لوحة المفاتيح multiline لتمكين زر Enter
+      keyboardType: isMultiline ? TextInputType.multiline : (isPhone ? TextInputType.phone : TextInputType.text),
+      style: TextStyle(color: isDark ? Colors.white : Colors.black, fontSize: 14),
       decoration: InputDecoration(
         prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
         hintText: hint,
+        hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.black38),
         filled: true,
         fillColor: isDark ? AppColors.darkBg : AppColors.lightBg,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+        // تحسين الحواف لتناسب لغة تصميم Dozza X
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15), 
+          borderSide: BorderSide.none
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide(color: AppColors.primary.withOpacity(0.5), width: 1),
+        ),
+        // إضافة Padding داخلي مريح للنصوص الطويلة
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       ),
     );
   }
 
   void _handleSubmit(RequestClient controller) async {
+    final localizations = AppLocalizations.of(context);
     final success = await controller.sendRequest();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(success ? "Request sent successfully!" : "Failed to send request."),
+          content: Text(success ? localizations.requestSentSuccess : localizations.requestSentFailed),
           backgroundColor: success ? AppColors.primary : Colors.redAccent,
         ),
       );

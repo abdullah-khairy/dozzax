@@ -1,4 +1,5 @@
-import 'package:dozzax/admin/AdminDashboardPage.dart';
+import 'package:dozzax/admin/ClientRequestsAdminPage.dart';
+import 'package:dozzax/admin/servicesAdminDashboardPage.dart';
 import 'package:dozzax/admin/ProjectsAdminPage.dart';
 import 'package:dozzax/models/requestClient.dart';
 import 'package:dozzax/pages/AmoProductPage.dart';
@@ -6,12 +7,15 @@ import 'package:dozzax/pages/ContactEstimationPage.dart';
 import 'package:dozzax/pages/Home.dart';
 import 'package:dozzax/pages/PortfolioPage.dart';
 import 'package:dozzax/theme/app_colors.dart';
+import 'package:dozzax/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 
 // Navigation Provider for state management
 class NavigationProvider with ChangeNotifier {
@@ -37,11 +41,6 @@ class ThemeProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  // void setDarkMode(bool isDark) {
-  //   _isDarkMode = isDark;
-  //   notifyListeners();
-  // }
-
   // Initialize theme based on system preference
   void initializeWithSystemPreference(BuildContext context) {
     if (!_isInitialized) {
@@ -56,33 +55,48 @@ class ThemeProvider with ChangeNotifier {
   }
 }
 
-// void main() {
-//   runApp(DozzaXApp());
-// }
+class LanguageProvider with ChangeNotifier {
+  Locale _appLocale = const Locale('ar');
+
+  Locale get appLocale => _appLocale;
+
+  void toggleLanguage() {
+    if (_appLocale.languageCode == 'ar') {
+      _appLocale = const Locale('en');
+    } else {
+      _appLocale = const Locale('ar');
+    }
+    notifyListeners();
+  }
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   await Supabase.initialize(
     url: 'https://lsgjlstekpxfzbsrfpni.supabase.co',
     anonKey:
         'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxzZ2psc3Rla3B4Znpic3JmcG5pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwMzg5ODgsImV4cCI6MjA5MjYxNDk4OH0.p4lixBERGQK82moFnDcfpvrDigNnc40anlIAzfKzF8A',
   );
 
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-// ...
-
-await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-);
+  usePathUrlStrategy();
   runApp(
     MultiProvider(
       providers: [
-        // الـ Provider الخاص بالتنقل الذي أنشأته سابقاً
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        // أضف Requistclint هنا ليكون متاحاً في كل التطبيق
-        ChangeNotifierProvider(create: (_) => RequestClient(name: '', phone: '', projectType: '', details: '', features: [] )),
+        // التصحيح: يجب إضافة LanguageProvider هنا ليكون متاحاً لـ MaterialApp
+        ChangeNotifierProvider(create: (_) => LanguageProvider()),
+        ChangeNotifierProvider(
+          create: (_) => RequestClient(
+            name: '',
+            phone: '',
+            projectType: '',
+            details: '',
+            features: [],
+          ),
+        ),
       ],
       child: DozzaXWebsite(),
     ),
@@ -98,7 +112,6 @@ class _DozzaXWebsiteState extends State<DozzaXWebsite> {
   @override
   void initState() {
     super.initState();
-    // Initialize theme based on system preference after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ThemeProvider>().initializeWithSystemPreference(context);
     });
@@ -106,11 +119,22 @@ class _DozzaXWebsiteState extends State<DozzaXWebsite> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ThemeProvider>(
-      builder: (context, themeProvider, child) {
+    // التصحيح: يجب استخدام Consumer للـ LanguageProvider لكي يتحدث التطبيق عند تغيير اللغة
+    return Consumer2<ThemeProvider, LanguageProvider>(
+      builder: (context, themeProvider, langProvider, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Dozza X',
+          // استخدام اللغة من الـ Provider
+          locale: langProvider.appLocale,
+
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('ar'), Locale('en')],
           theme: themeProvider.isDarkMode
               ? AppTheme.darkTheme().copyWith(
                   textTheme: GoogleFonts.lexendTextTheme(
@@ -122,17 +146,15 @@ class _DozzaXWebsiteState extends State<DozzaXWebsite> {
                     AppTheme.lightTheme().textTheme,
                   ),
                 ),
-          // نظام التنقل بين الصفحات
           initialRoute: '/',
-          
           routes: {
             '/': (context) => HomePage(),
             '/amo': (context) => AmoProductPage(),
             '/contact': (context) => ContactEstimationPage(),
             '/portfolio': (context) => PortfolioPage(),
             '/projects-admin': (context) => ProjectsAdminPage(),
-            '/admin': (context) => AdminDashboardPage(),
-
+            '/services': (context) => servicesAdminDashboardPage(),
+            '/requests': (context) => ClientRequestsAdminPage(),
           },
         );
       },

@@ -1,5 +1,5 @@
 import 'package:dozzax/constructor/myConstructors.dart';
-import 'package:flutter/material.dart';
+
 
 class ProductFeatureConstractor extends MyConstructors {
   @override

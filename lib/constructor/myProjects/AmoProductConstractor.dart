@@ -59,7 +59,6 @@ class AmoProductConstractor extends MyConstructors {
       'title': title,
       'description': description,
       'image_url': imageUrl,
-      
       // تحويل الكائنات الداخلية إلى JSON عند الحفظ
       'pricing_plans': pricingPlans.map((e) => e.baseToJson()).toList(),
       'features': features.map((e) => e.baseToJson()).toList(),

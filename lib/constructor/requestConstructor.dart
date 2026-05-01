@@ -1,4 +1,4 @@
-import 'package:dozzax/constructor/FeaturePrices.dart';
+import 'package:dozzax/constructor/servicesConstractor.dart';
 import 'package:dozzax/constructor/myConstructors.dart';
 
 class RequestConstructor extends MyConstructors {
@@ -11,7 +11,7 @@ class RequestConstructor extends MyConstructors {
   
   String projectType;
   String details;
-  List<FeaturePrices> features;
+  List<ServicesConstractors> features;
 
   RequestConstructor({
     int? id,
@@ -33,32 +33,24 @@ class RequestConstructor extends MyConstructors {
       details: json['projectDetails'] ?? '',
       features:
           (json['features'] as List<dynamic>?)
-              ?.map((e) => FeaturePrices.fromJson(e as Map<String, dynamic>))
+              ?.map((e) => ServicesConstractors.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
     )..updated = true;
   }
-
-  @override
+@override
   Map<String, dynamic> baseToJson() {
-    // استدعاء baseToJson من الأب للحصول على id و date
     final map = super.baseToJson();
     map.addAll({
       'customerName': name,
       'customerPhone': phone,
       'projectType': projectType,
       'projectDetails': details,
-      // تخزين الميزات كقائمة من الأسماء فقط (بدلاً من الكائنات الكاملة)
+      // تأكد أن الميزات التي يتم اختيارها من قبل المستخدم في التطبيق 
+      // يتم تعيين selected = true لها في صفحة "ContactEstimationPage"
       'features': features
-          .where((f) => f.selected) // فقط الميزات المختارة
-          .map(
-            (f) => {
-              'id': f.id,
-              'feature_name': f.featureName,
-              'price': f.price,
-              'days': f.days,
-            },
-          )
+          .where((f) => f.selected) 
+          .map((f) => f.baseToJson())
           .toList(),
     });
     return map;

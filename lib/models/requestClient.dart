@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:dozzax/constructor/FeaturePrices.dart';
+import 'package:dozzax/constructor/servicesConstractor.dart';
 import 'package:dozzax/constructor/requestConstructor.dart';
 
 class RequestClient extends ChangeNotifier {
-  List<FeaturePrices> availableFeatures = [];
+  List<ServicesConstractors> availableFeatures = [];
   bool isLoading = true;
   bool isSending = false;
   double baseComplexity = 1.0;
@@ -13,7 +14,7 @@ class RequestClient extends ChangeNotifier {
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController detailsController = TextEditingController();
 
-  RequestClient({String name = '', String phone = '', String projectType = '', String details = '', List<FeaturePrices> features = const []}) {
+  RequestClient({String name = '', String phone = '', String projectType = '', String details = '', List<ServicesConstractors> features = const []}) {
     nameController.text = name;
     phoneController.text = phone;
     detailsController.text = details;
@@ -26,9 +27,9 @@ class RequestClient extends ChangeNotifier {
       isLoading = true;
       notifyListeners();
 
-      final data = await FeaturePrices(featureName: '', price: 0)
+      final data = await ServicesConstractors(featureName: '', price: 0)
           .getAllData()
-          .then((data) => data.map((e) => FeaturePrices.fromJson(e)).toList());
+          .then((data) => data.map((e) => ServicesConstractors.fromJson(e)).toList());
 
       availableFeatures = data;
     } catch (e) {
@@ -73,34 +74,54 @@ class RequestClient extends ChangeNotifier {
     
     }
 
-  // إرسال الطلب
-  Future<bool> sendRequest() async {
-    if (nameController.text.isEmpty || phoneController.text.isEmpty) return false;
+// ... داخل الكلاس الخاص بك
 
-    isSending = true;
+Future<bool> sendRequest() async {
+  if (nameController.text.isEmpty || phoneController.text.isEmpty) return false;
+
+  isSending = true;
+  notifyListeners();
+
+  try {
+    // 1. تجهيز البيانات والميزات المختارة
+    final selectedFeatures = availableFeatures.where((f) => f.selected).toList();
+    
+    final newRequest = RequestConstructor(
+      name: nameController.text,
+      phone: phoneController.text,
+      projectType: "Custom Development",
+      details: detailsController.text,
+      features: selectedFeatures,
+    );
+
+    // 2. إرسال الطلب إلى Supabase
+    await Supabase.instance.client.from('requistclint').insert(newRequest.baseToJson());
+
+    // 3. الحفظ في SharedPreferences (يتم فقط في حال نجاح الإرسال أعلاه)
+    await _saveUserToLocal();
+
+    clearForm();
+    return true;
+  } catch (e) {
+    debugPrint('❌ sendRequest error: $e');
+    return false;
+  } finally {
+    isSending = false;
     notifyListeners();
-
-    try {
-      final selectedFeatures = availableFeatures.where((f) => f.selected).toList();
-      final newRequest = RequestConstructor(
-        name: nameController.text,
-        phone: phoneController.text,
-        projectType: "Custom Development",
-        details: detailsController.text,
-        features: selectedFeatures,
-      );
-
-      await Supabase.instance.client.from('requistclint').insert(newRequest.baseToJson());
-      clearForm();
-      return true;
-    } catch (e) {
-      debugPrint('❌ sendRequest error: $e');
-      return false;
-    } finally {
-      isSending = false;
-      notifyListeners();
-    }
   }
+}
+
+// دالة منفصلة للحفظ لضمان نظافة الكود (Clean Code)
+Future<void> _saveUserToLocal() async {
+  try {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_name', nameController.text);
+    await prefs.setString('user_phone', phoneController.text);
+    debugPrint('✅ تم حفظ بيانات المستخدم محلياً بنجاح');
+  } catch (e) {
+    debugPrint('⚠️ فشل حفظ البيانات محلياً: $e');
+  }
+}
 
   void clearForm() {
     nameController.clear();

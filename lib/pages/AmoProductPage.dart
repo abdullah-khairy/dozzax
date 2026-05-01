@@ -128,9 +128,6 @@ class _AmoProductPageState extends State<AmoProductPage> {
 
   // --- 2. Platform Availability (Dynamic) ---
   Widget _buildPlatformAvailability(BuildContext context, AmoProductConstractor product) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final links = product.projectLinks; // استدعاء الروابط من كائن المنتج
-
   return Container(
     // ... التنسيق الخاص بك
     child: Column(
@@ -208,7 +205,6 @@ Widget _platformItem(BuildContext context, IconData icon, String label, String u
 
   // --- 4. Pricing Plans (Dynamic) ---
   Widget _buildPricingSection(BuildContext context, AmoProductConstractor product) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 100, horizontal: 50),
       child: Column(
@@ -284,8 +280,9 @@ Widget _platformItem(BuildContext context, IconData icon, String label, String u
     );
   }
 
-  Widget _pricingCard(BuildContext context, {PricingPlanConstractor ? plan}) {
+  Widget _pricingCard(BuildContext context, {PricingPlanConstractor? plan}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (plan == null) return const SizedBox.shrink();
     return Container(
       width: 320,
       padding: const EdgeInsets.all(40),
@@ -297,17 +294,17 @@ Widget _platformItem(BuildContext context, IconData icon, String label, String u
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(plan!.planName , style: GoogleFonts.lexend(fontSize: 20, fontWeight: FontWeight.bold)),
+          Text(plan.planName , style: GoogleFonts.lexend(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 15),
           Row(
             children: [
               Text("\$", style: GoogleFonts.lexend(fontSize: 20, color: AppColors.primary)),
-              Text(plan!.price, style: GoogleFonts.lexend(fontSize: 45, fontWeight: FontWeight.bold)),
+              Text(plan.price, style: GoogleFonts.lexend(fontSize: 45, fontWeight: FontWeight.bold)),
               const Text("/mo", style: TextStyle(color: Colors.white38)),
             ],
           ),
           const SizedBox(height: 30),
-          ...plan!.includedFeatures.map((f) => Padding(
+          ...plan.includedFeatures.map((f) => Padding(
             padding: const EdgeInsets.only(bottom: 15),
             child: Row(children: [Icon(Icons.check_circle, size: 16, color: AppColors.primary), const SizedBox(width: 10), Text(f)]),
           )).toList(),

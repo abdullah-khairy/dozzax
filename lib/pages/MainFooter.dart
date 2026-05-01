@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dozzax/theme/app_colors.dart';
+import 'package:dozzax/l10n/app_localizations.dart';
 
 // استدعاء الصفحات التي صممناها سابقاً
 // import 'home_page.dart';
@@ -18,6 +19,7 @@ class MainFooter extends StatelessWidget {
     final isMobile = screenWidth < 600;
     final isTablet = screenWidth < 1000 && screenWidth >= 600;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final localizations = AppLocalizations.of(context);
 
     return Container(
       padding: EdgeInsets.all(isMobile ? 30 : isTablet ? 50 : 80),
@@ -35,14 +37,14 @@ class MainFooter extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("DOZZA X",
+                    Text(localizations.dozzaxCompany,
                         style: GoogleFonts.lexend(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
                             color: isDark ? AppColors.darkText : AppColors.lightText)),
                     SizedBox(height: 20),
                     Text(
-                      "Elevating businesses through innovative mobile and web solutions. Based in Giza, Egypt, serving the world.",
+                      localizations.elevatingBusinesses,
                       style: GoogleFonts.lexend(
                           color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                           height: 1.6),
@@ -51,15 +53,15 @@ class MainFooter extends StatelessWidget {
                 ),
               ),
               // روابط سريعة
-              _buildFooterColumn(context, "Solutions", ["AMO System", "Raie LMS", "Custom Apps", "UI/UX Design"]),
+              _buildFooterColumn(context, localizations.solutions, [localizations.amoSystem, localizations.raieLms, localizations.customApps, localizations.uiuxDesign]),
               // تواصل مباشر
-              _buildFooterColumn(context, "Contact", ["Giza, Egypt", "support@dozzax.com", "Live Chat"]),
+              _buildFooterColumn(context, localizations.contact, [localizations.gizaEgypt, localizations.supportEmail, localizations.liveChat]),
             ],
           ),
           SizedBox(height: 80),
           Divider(color: (isDark ? AppColors.darkBorder : AppColors.lightBorder).withOpacity(0.1)),
           SizedBox(height: 30),
-          Text("© 2026 Dozza X. All rights reserved.",
+          Text(localizations.copyright,
               style: GoogleFonts.lexend(
                   color: isDark ? AppColors.darkTextSecondary.withOpacity(0.5) : AppColors.lightTextSecondary.withOpacity(0.5),
                   fontSize: 12)),

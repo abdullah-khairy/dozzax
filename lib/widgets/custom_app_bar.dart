@@ -1,21 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:dozzax/main.dart';
+import 'package:dozzax/main.dart'; // للتأكد من الوصول لـ ThemeProvider و LanguageProvider
 import 'package:dozzax/theme/app_colors.dart';
+import 'package:dozzax/l10n/app_localizations.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const CustomAppBar({Key? key}) : super(key: key);
+
   @override
-  Size get preferredSize => Size.fromHeight(80);
+  Size get preferredSize => const Size.fromHeight(80);
 
   @override
   Widget build(BuildContext context) {
+    // جلب حالة الثيم واللغة والترجمة
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 600;
+    final localizations = AppLocalizations.of(context);
 
-    return Consumer<ThemeProvider>(
-      builder: (context, themeProvider, child) {
+    return Consumer2<ThemeProvider, LanguageProvider>(
+      builder: (context, themeProvider, langProvider, child) {
         return Container(
           padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 50),
           decoration: BoxDecoration(
@@ -30,8 +35,10 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
+            centerTitle: false,
+            // عنوان الشركة (Logo)
             title: Text(
-              "DOZZA X",
+              localizations.dozzax,
               style: GoogleFonts.lexend(
                 fontWeight: FontWeight.bold,
                 fontSize: 24,
@@ -39,32 +46,56 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
             actions: [
+              // 1. روابط التنقل للديسكتوب فقط
               if (!isMobile)
                 Row(
                   children: [
-                    _navItem(context, "Home", () => Navigator.pushNamed(context, '/')),
-                    _navItem(context, "AMO", () => Navigator.pushNamed(context, '/amo')),
-                    _navItem(context, "Contact", () => Navigator.pushNamed(context, '/contact')),
-                    _navItem(context, "Portfolio", () => Navigator.pushNamed(context, '/portfolio')),
-                    SizedBox(width: 20),
+                    _navItem(context, localizations.home, () => Navigator.pushNamed(context, '/')),
+                    _navItem(context, localizations.requests, () => Navigator.pushNamed(context, '/requests')),
+                    _navItem(context, localizations.services, () => Navigator.pushNamed(context, '/services')),
+                    _navItem(context, localizations.portfolio, () => Navigator.pushNamed(context, '/projects-admin')),
+                    const SizedBox(width: 15),
                   ],
                 ),
-              // زر تبديل الـ Theme
+
+              // 2. قائمة بوب أب للموبايل فقط
+              if (isMobile)
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.menu, color: AppColors.primary),
+                  tooltip: "Menu",
+                  color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                  offset: const Offset(0, 55), // لظهورها أسفل البار مباشرة
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  onSelected: (route) => Navigator.pushNamed(context, route),
+                  itemBuilder: (context) => [
+                    _buildPopupItem(localizations.home, Icons.home_outlined, '/', isDark),
+                    _buildPopupItem(localizations.requests, Icons.assignment_outlined, '/requests', isDark),
+                    _buildPopupItem(localizations.services, Icons.build_circle_outlined, '/services', isDark),
+                    _buildPopupItem(localizations.portfolio, Icons.business_center_outlined, '/projects-admin', isDark),
+                  ],
+                ),
+
+              const SizedBox(width: 5),
+
+              // 3. زر تبديل الثيم
               IconButton(
                 icon: Icon(
                   themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
                   color: AppColors.primary,
+                  size: 20,
                 ),
                 onPressed: () => themeProvider.toggleTheme(),
-                tooltip: themeProvider.isDarkMode ? 'Light Mode' : 'Dark Mode',
+                tooltip: themeProvider.isDarkMode ? localizations.lightMode : localizations.darkMode,
               ),
-              if (isMobile)
-                IconButton(
-                  icon: Icon(Icons.menu, color: AppColors.primary),
-                  onPressed: () {
-                    // TODO: Open drawer
-                  },
-                ),
+
+              // 4. زر تبديل اللغة
+              IconButton(
+                icon: const Icon(Icons.translate, color: AppColors.primary, size: 20),
+                onPressed: () => langProvider.toggleLanguage(),
+                tooltip: langProvider.appLocale.languageCode == 'ar' 
+                    ? "English" 
+                    : "العربية",
+              ),
             ],
           ),
         );
@@ -72,20 +103,41 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _navItem(BuildContext context, String title, VoidCallback onTap) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 15),
-        child: Center(
-          child: Text(
+  // ودجت بناء عنصر في القائمة المنبثقة
+  PopupMenuItem<String> _buildPopupItem(String title, IconData icon, String route, bool isDark) {
+    return PopupMenuItem(
+      value: route,
+      child: Row(
+        children: [
+          Icon(icon, color: AppColors.primary, size: 18),
+          const SizedBox(width: 12),
+          Text(
             title,
             style: GoogleFonts.lexend(
-              color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+              color: isDark ? Colors.white70 : Colors.black87,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ودجت بناء روابط الديسكتوب
+  Widget _navItem(BuildContext context, String title, VoidCallback onTap) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Text(
+          title,
+          style: GoogleFonts.lexend(
+            color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ),
