@@ -1,9 +1,10 @@
-import 'package:dozzax/pages/MyRequestsPage.dart';
+import 'package:dozzax/view/pages/MyRequestsPage.dart';
+import 'package:dozzax/view/programmers/TeamSection.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:dozzax/pages/ContactEstimationPage.dart';
-import 'package:dozzax/pages/MainFooter.dart';
-import 'package:dozzax/pages/PortfolioPage.dart';
+import 'package:dozzax/view/pages/ContactEstimationPage.dart';
+import 'package:dozzax/view/pages/MainFooter.dart';
+import 'package:dozzax/view/pages/PortfolioPage.dart';
 import 'package:dozzax/theme/app_colors.dart';
 import 'package:dozzax/widgets/custom_app_bar.dart';
 import 'package:dozzax/l10n/app_localizations.dart';
@@ -20,19 +21,15 @@ class _HomePageState extends State<HomePage> {
 
   // 2. دالة التمرير البرمجي للوصول للقسم المطلوب
   void _scrollToSection(GlobalKey key) {
-    Scrollable.ensureVisible(
-      key.currentContext!,
-      duration: const Duration(seconds: 1),
-      curve: Curves.easeInOut,
-    );
+    Scrollable.ensureVisible(key.currentContext!, duration: const Duration(seconds: 1), curve: Curves.easeInOut);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      // appBar: CustomAppBar(), 
-      
+
+      // appBar: CustomAppBar(),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -42,23 +39,19 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
             // قسم الهيرو مع تمرير دوال النقر
-            HeroSection(
-              onLaunchTap: () => _scrollToSection(_contactKey),
-              onExploreTap: () => _scrollToSection(_portfolioKey),
-            ),
-            
+            HeroSection(onLaunchTap: () => _scrollToSection(_contactKey), onExploreTap: () => _scrollToSection(_portfolioKey)),
+
             PlatformSection(), // استعراض المنصات
-            
+
             FeaturesHighlight(), // مميزات الوكالة
-            
             // ربط مفتاح التواصل
             ContactEstimationPage(key: _contactKey),
-            MyRequestsSection (), // طلباتي
+
+            MyRequestsSection(), // طلباتي
             StatsSection(), // الإحصائيات
-            
             // ربط مفتاح المعرض
-            PortfolioPage(key: _portfolioKey), 
-            
+            PortfolioPage(key: _portfolioKey),
+            TeamSection(teamMembers: []), // سيتم جلب الأعضاء لاحقًا
             MainFooter(),
           ],
         ),
@@ -85,13 +78,7 @@ class HeroSection extends StatelessWidget {
       height: screenHeight > 800 ? screenHeight * 0.8 : 700,
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment.centerRight,
-          radius: 1.5,
-          colors: isDark 
-              ? [AppColors.darkSecondary, AppColors.darkBg]
-              : [AppColors.lightSecondary, AppColors.lightBg],
-        ),
+        gradient: RadialGradient(center: Alignment.centerRight, radius: 1.5, colors: isDark ? [AppColors.darkSecondary, AppColors.darkBg] : [AppColors.lightSecondary, AppColors.lightBg]),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 50),
@@ -104,7 +91,7 @@ class HeroSection extends StatelessWidget {
             const SizedBox(height: 25),
             _buildSubtitle(context, isMobile),
             const SizedBox(height: 45),
-            
+
             // أزرار التحكم في التمرير
             Wrap(
               alignment: WrapAlignment.center,
@@ -112,15 +99,15 @@ class HeroSection extends StatelessWidget {
               runSpacing: 15,
               children: [
                 _heroButton(
-                  context, 
-                  AppLocalizations.of(context).launchProject, 
-                  isPrimary: true, 
+                  context,
+                  AppLocalizations.of(context).launchProject,
+                  isPrimary: true,
                   onTap: onLaunchTap, // تمرير التمرير لقسم التواصل
                 ),
                 _heroButton(
-                  context, 
-                  AppLocalizations.of(context).exploreWork, 
-                  isPrimary: false, 
+                  context,
+                  AppLocalizations.of(context).exploreWork,
+                  isPrimary: false,
                   onTap: onExploreTap, // تمرير التمرير لقسم المعرض
                 ),
               ],
@@ -135,18 +122,11 @@ class HeroSection extends StatelessWidget {
   Widget _buildMainTitle(BuildContext context, bool isMobile) {
     final localizations = AppLocalizations.of(context);
     return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [Color.fromARGB(255, 190, 203, 239), AppColors.primary],
-      ).createShader(bounds),
+      shaderCallback: (bounds) => const LinearGradient(colors: [Color.fromARGB(255, 190, 203, 239), AppColors.primary]).createShader(bounds),
       child: Text(
         localizations.buildOnceRunEverywhere,
         textAlign: TextAlign.center,
-        style: GoogleFonts.lexend(
-          fontSize: isMobile ? 35 : 65,
-          fontWeight: FontWeight.w900,
-          color: Colors.white,
-          height: 1.1,
-        ),
+        style: GoogleFonts.lexend(fontSize: isMobile ? 35 : 65, fontWeight: FontWeight.w900, color: Colors.white, height: 1.1),
       ),
     );
   }
@@ -160,8 +140,10 @@ class HeroSection extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.primary.withOpacity(0.4)),
       ),
-      child: Text(localizations.topTierAgency, 
-        style: GoogleFonts.lexend(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+      child: Text(
+        localizations.topTierAgency,
+        style: GoogleFonts.lexend(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+      ),
     );
   }
 
@@ -171,11 +153,7 @@ class HeroSection extends StatelessWidget {
     return Text(
       localizations.highPerformanceDesc,
       textAlign: TextAlign.center,
-      style: GoogleFonts.lexend(
-        fontSize: isMobile ? 14 : 18,
-        color: isDark ? Colors.white70 : AppColors.lightTextSecondary,
-        height: 1.6,
-      ),
+      style: GoogleFonts.lexend(fontSize: isMobile ? 14 : 18, color: isDark ? Colors.white70 : AppColors.lightTextSecondary, height: 1.6),
     );
   }
 }
@@ -195,27 +173,17 @@ Widget _heroButton(BuildContext context, String text, {required bool isPrimary, 
           color: isPrimary ? AppColors.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(color: AppColors.primary, width: 2),
-          boxShadow: isPrimary ? [
-            BoxShadow(color: AppColors.primary.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))
-          ] : [],
+          boxShadow: isPrimary ? [BoxShadow(color: AppColors.primary.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))] : [],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               text,
-              style: GoogleFonts.lexend(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: isPrimary ? Colors.white : (isDark ? Colors.white : AppColors.primary),
-              ),
+              style: GoogleFonts.lexend(fontSize: 16, fontWeight: FontWeight.bold, color: isPrimary ? Colors.white : (isDark ? Colors.white : AppColors.primary)),
             ),
             const SizedBox(width: 10),
-            Icon(
-              isPrimary ? Icons.rocket_launch : Icons.arrow_forward_ios,
-              size: 18,
-              color: isPrimary ? Colors.white : (isDark ? Colors.white : AppColors.primary),
-            ),
+            Icon(isPrimary ? Icons.rocket_launch : Icons.arrow_forward_ios, size: 18, color: isPrimary ? Colors.white : (isDark ? Colors.white : AppColors.primary)),
           ],
         ),
       ),
@@ -239,8 +207,7 @@ class PlatformSection extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(localizations.crossPlatformMastery,
-              style: GoogleFonts.lexend(color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary, letterSpacing: 2, fontSize: 12)),
+          Text(localizations.crossPlatformMastery, style: GoogleFonts.lexend(color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary, letterSpacing: 2, fontSize: 12)),
           const SizedBox(height: 40),
           Wrap(
             alignment: WrapAlignment.center,
@@ -265,7 +232,10 @@ class PlatformSection extends StatelessWidget {
       children: [
         Icon(icon, color: isDark ? AppColors.darkText : AppColors.lightText, size: 35),
         const SizedBox(height: 12),
-        Text(label, style: GoogleFonts.lexend(color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
+        Text(
+          label,
+          style: GoogleFonts.lexend(color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary, fontSize: 13, fontWeight: FontWeight.w500),
+        ),
       ],
     );
   }
@@ -299,9 +269,16 @@ class FeaturesHighlight extends StatelessWidget {
         children: [
           Icon(icon, color: AppColors.primary, size: 40),
           const SizedBox(height: 15),
-          Text(title, style: GoogleFonts.lexend(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppColors.lightText)),
+          Text(
+            title,
+            style: GoogleFonts.lexend(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppColors.lightText),
+          ),
           const SizedBox(height: 10),
-          Text(sub, textAlign: TextAlign.center, style: GoogleFonts.lexend(color: isDark ? Colors.white54 : AppColors.lightTextSecondary, fontSize: 14)),
+          Text(
+            sub,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.lexend(color: isDark ? Colors.white54 : AppColors.lightTextSecondary, fontSize: 14),
+          ),
         ],
       ),
     );
@@ -318,20 +295,14 @@ class StatsSection extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 80, horizontal: 40),
       margin: const EdgeInsets.symmetric(vertical: 60, horizontal: 20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: isDark
-            ? [AppColors.primary, AppColors.darkSecondary]
-            : [AppColors.primaryLight, const Color.fromARGB(255, 171, 191, 247)]),
+        gradient: LinearGradient(colors: isDark ? [AppColors.primary, AppColors.darkSecondary] : [AppColors.primaryLight, const Color.fromARGB(255, 171, 191, 247)]),
         borderRadius: BorderRadius.circular(40),
       ),
       child: Wrap(
         alignment: WrapAlignment.center,
         spacing: 80,
         runSpacing: 40,
-        children: [
-          _statItem(localizations.successfulProjects, localizations.successfulProjectsLabel),
-          _statItem(localizations.globalPartners, localizations.globalPartnersLabel),
-          _statItem(localizations.yearsOfInnovation, localizations.yearsOfInnovationLabel),
-        ],
+        children: [_statItem(localizations.successfulProjects, localizations.successfulProjectsLabel), _statItem(localizations.globalPartners, localizations.globalPartnersLabel), _statItem(localizations.yearsOfInnovation, localizations.yearsOfInnovationLabel)],
       ),
     );
   }
@@ -339,9 +310,15 @@ class StatsSection extends StatelessWidget {
   Widget _statItem(String val, String label) {
     return Column(
       children: [
-        Text(val, style: GoogleFonts.lexend(fontSize: 45, fontWeight: FontWeight.w900, color: Colors.white)),
+        Text(
+          val,
+          style: GoogleFonts.lexend(fontSize: 45, fontWeight: FontWeight.w900, color: Colors.white),
+        ),
         const SizedBox(height: 5),
-        Text(label, style: GoogleFonts.lexend(fontSize: 16, color: Colors.white.withOpacity(0.8), fontWeight: FontWeight.w500)),
+        Text(
+          label,
+          style: GoogleFonts.lexend(fontSize: 16, color: Colors.white.withOpacity(0.8), fontWeight: FontWeight.w500),
+        ),
       ],
     );
   }

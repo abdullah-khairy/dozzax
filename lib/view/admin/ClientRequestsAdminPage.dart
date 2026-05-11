@@ -132,12 +132,13 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildInfoRow(
-                  Icons.phone,
-                  "رقم التواصل:",
-                  req.phone,
-                  isLink: true,
-                ),
+              _buildInfoRow(
+  Icons.phone,
+  "رقم التواصل:",
+  req.phone,
+  isLink: true,
+  onTap: () => _makePhoneCall(req.phone), // تمرير دالة الاتصال
+),
                 const SizedBox(height: 15),
                 _buildInfoRow(
                   Icons.description,
@@ -200,13 +201,18 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
     );
   }
 
-  Widget _buildInfoRow(
-    IconData icon,
-    String label,
-    String value, {
-    bool isLink = false,
-  }) {
-    return Row(
+
+// تعديل دالة _buildInfoRow لتستقبل onTap
+Widget _buildInfoRow(
+  IconData icon,
+  String label,
+  String value, {
+  bool isLink = false,
+  VoidCallback? onTap, // إضافة هذا البراميتر
+}) {
+  return InkWell( // استخدام InkWell لإعطاء تأثير عند الضغط
+    onTap: isLink ? onTap : null,
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 18, color: AppColors.primary),
@@ -224,13 +230,24 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
             value,
             style: TextStyle(
               color: isLink ? Colors.blueAccent : Colors.white70,
+              decoration: isLink ? TextDecoration.underline : null, // إضافة خط تحت الرابط
             ),
           ),
         ),
       ],
-    );
-  }
+    ),
+  );
+}
 
+Future<void> _makePhoneCall(String phone) async {
+  final Uri launchUri = Uri(
+    scheme: 'tel',
+    path: phone,
+  );
+  if (await canLaunchUrl(launchUri)) {
+    await launchUrl(launchUri);
+  }
+}
   Widget _buildFeaturesChip(RequestConstructor req) {
     if (req.features.isEmpty)
       return const Text(

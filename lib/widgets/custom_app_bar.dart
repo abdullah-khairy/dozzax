@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:dozzax/main.dart'; // للتأكد من الوصول لـ ThemeProvider و LanguageProvider
 import 'package:dozzax/theme/app_colors.dart';
 import 'package:dozzax/l10n/app_localizations.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   const CustomAppBar({Key? key}) : super(key: key);
@@ -18,19 +19,14 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 600;
     final localizations = AppLocalizations.of(context);
-
+    final aute = Supabase.instance.client.auth.currentUser;
     return Consumer2<ThemeProvider, LanguageProvider>(
       builder: (context, themeProvider, langProvider, child) {
         return Container(
           padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 50),
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-            border: Border(
-              bottom: BorderSide(
-                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                width: 1,
-              ),
-            ),
+            border: Border(bottom: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder, width: 1)),
           ),
           child: AppBar(
             backgroundColor: Colors.transparent,
@@ -39,27 +35,24 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             // عنوان الشركة (Logo)
             title: Text(
               localizations.dozzax,
-              style: GoogleFonts.lexend(
-                fontWeight: FontWeight.bold,
-                fontSize: 24,
-                color: isDark ? AppColors.darkText : AppColors.lightText,
-              ),
+              style: GoogleFonts.lexend(fontWeight: FontWeight.bold, fontSize: 24, color: isDark ? AppColors.darkText : AppColors.lightText),
             ),
             actions: [
               // 1. روابط التنقل للديسكتوب فقط
-              if (!isMobile)
+              if (!isMobile && aute != null)
                 Row(
                   children: [
-                    _navItem(context, localizations.home, () => Navigator.pushNamed(context, '/')),
-                    _navItem(context, localizations.requests, () => Navigator.pushNamed(context, '/requests')),
-                    _navItem(context, localizations.services, () => Navigator.pushNamed(context, '/services')),
-                    _navItem(context, localizations.portfolio, () => Navigator.pushNamed(context, '/projects-admin')),
+                    // _navItem(context, localizations.home, () => Navigator.pushNamed(context, '/')),
+                    _navItem(context, localizations.profile, () => Navigator.pushNamed(context, '/profile')),
+                    // _navItem(context, localizations.requests, () => Navigator.pushNamed(context, '/requests')),
+                    // _navItem(context, localizations.services, () => Navigator.pushNamed(context, '/services')),
+                    // _navItem(context, localizations.portfolio, () => Navigator.pushNamed(context, '/projects-admin')),
                     const SizedBox(width: 15),
                   ],
                 ),
 
               // 2. قائمة بوب أب للموبايل فقط
-              if (isMobile)
+              if (isMobile && aute != null)
                 PopupMenuButton<String>(
                   icon: const Icon(Icons.menu, color: AppColors.primary),
                   tooltip: "Menu",
@@ -68,10 +61,11 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                   onSelected: (route) => Navigator.pushNamed(context, route),
                   itemBuilder: (context) => [
-                    _buildPopupItem(localizations.home, Icons.home_outlined, '/', isDark),
-                    _buildPopupItem(localizations.requests, Icons.assignment_outlined, '/requests', isDark),
-                    _buildPopupItem(localizations.services, Icons.build_circle_outlined, '/services', isDark),
-                    _buildPopupItem(localizations.portfolio, Icons.business_center_outlined, '/projects-admin', isDark),
+                    // _buildPopupItem(localizations.home, Icons.home_outlined, '/', isDark),
+                    _buildPopupItem(localizations.profile, Icons.person_outlined, '/profile', isDark),
+                    // _buildPopupItem(localizations.requests, Icons.assignment_outlined, '/requests', isDark),
+                    // _buildPopupItem(localizations.services, Icons.build_circle_outlined, '/services', isDark),
+                    // _buildPopupItem(localizations.portfolio, Icons.business_center_outlined, '/projects-admin', isDark),
                   ],
                 ),
 
@@ -79,11 +73,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 
               // 3. زر تبديل الثيم
               IconButton(
-                icon: Icon(
-                  themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
+                icon: Icon(themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode, color: AppColors.primary, size: 20),
                 onPressed: () => themeProvider.toggleTheme(),
                 tooltip: themeProvider.isDarkMode ? localizations.lightMode : localizations.darkMode,
               ),
@@ -92,9 +82,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               IconButton(
                 icon: const Icon(Icons.translate, color: AppColors.primary, size: 20),
                 onPressed: () => langProvider.toggleLanguage(),
-                tooltip: langProvider.appLocale.languageCode == 'ar' 
-                    ? "English" 
-                    : "العربية",
+                tooltip: langProvider.appLocale.languageCode == 'ar' ? "English" : "العربية",
               ),
             ],
           ),
@@ -113,11 +101,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
           const SizedBox(width: 12),
           Text(
             title,
-            style: GoogleFonts.lexend(
-              color: isDark ? Colors.white70 : Colors.black87,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
+            style: GoogleFonts.lexend(color: isDark ? Colors.white70 : Colors.black87, fontSize: 14, fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -134,11 +118,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Text(
           title,
-          style: GoogleFonts.lexend(
-            color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-          ),
+          style: GoogleFonts.lexend(color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary, fontSize: 14, fontWeight: FontWeight.w500),
         ),
       ),
     );

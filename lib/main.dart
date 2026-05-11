@@ -1,13 +1,18 @@
-import 'package:dozzax/admin/ClientRequestsAdminPage.dart';
-import 'package:dozzax/admin/servicesAdminDashboardPage.dart';
-import 'package:dozzax/admin/ProjectsAdminPage.dart';
+import 'package:dozzax/view/admin/ClientRequestsAdminPage.dart';
+import 'package:dozzax/view/admin/servicesAdminDashboardPage.dart';
+import 'package:dozzax/view/admin/ProjectsAdminPage.dart';
 import 'package:dozzax/models/requestClient.dart';
-import 'package:dozzax/pages/AmoProductPage.dart';
-import 'package:dozzax/pages/ContactEstimationPage.dart';
-import 'package:dozzax/pages/Home.dart';
-import 'package:dozzax/pages/PortfolioPage.dart';
+import 'package:dozzax/view/auth/login.dart';
+import 'package:dozzax/view/auth/signUp.dart';
+import 'package:dozzax/view/pages/AmoProductPage.dart';
+import 'package:dozzax/view/pages/ContactEstimationPage.dart';
+import 'package:dozzax/view/pages/Home.dart';
+import 'package:dozzax/view/pages/PortfolioPage.dart';
 import 'package:dozzax/theme/app_colors.dart';
 import 'package:dozzax/l10n/app_localizations.dart';
+import 'package:dozzax/models/auth/saved_login_middleware.dart';
+import 'package:dozzax/models/auth/userController.dart';
+import 'package:dozzax/view/programmers/ProgrammerProfilePage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -72,13 +77,13 @@ class LanguageProvider with ChangeNotifier {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(
-    url: 'https://lsgjlstekpxfzbsrfpni.supabase.co',
-    anonKey:
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxzZ2psc3Rla3B4Znpic3JmcG5pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwMzg5ODgsImV4cCI6MjA5MjYxNDk4OH0.p4lixBERGQK82moFnDcfpvrDigNnc40anlIAzfKzF8A',
-  );
+  await Supabase.initialize(url: 'https://lsgjlstekpxfzbsrfpni.supabase.co', anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxzZ2psc3Rla3B4Znpic3JmcG5pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwMzg5ODgsImV4cCI6MjA5MjYxNDk4OH0.p4lixBERGQK82moFnDcfpvrDigNnc40anlIAzfKzF8A');
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Initialize SavedLoginMiddleware
+  final savedLoginMiddleware = SavedLoginMiddleware();
+  await savedLoginMiddleware.init();
 
   usePathUrlStrategy();
   runApp(
@@ -89,14 +94,12 @@ void main() async {
         // التصحيح: يجب إضافة LanguageProvider هنا ليكون متاحاً لـ MaterialApp
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
         ChangeNotifierProvider(
-          create: (_) => RequestClient(
-            name: '',
-            phone: '',
-            projectType: '',
-            details: '',
-            features: [],
-          ),
+          create: (_) => RequestClient(name: '', phone: '', projectType: '', details: '', features: []),
         ),
+        // Add SavedLoginMiddleware as a provider
+        Provider<SavedLoginMiddleware>(create: (_) => savedLoginMiddleware),
+        // Add UserController
+        ChangeNotifierProvider(create: (_) => UserController()),
       ],
       child: DozzaXWebsite(),
     ),
@@ -128,24 +131,9 @@ class _DozzaXWebsiteState extends State<DozzaXWebsite> {
           // استخدام اللغة من الـ Provider
           locale: langProvider.appLocale,
 
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
+          localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
           supportedLocales: const [Locale('ar'), Locale('en')],
-          theme: themeProvider.isDarkMode
-              ? AppTheme.darkTheme().copyWith(
-                  textTheme: GoogleFonts.lexendTextTheme(
-                    AppTheme.darkTheme().textTheme,
-                  ),
-                )
-              : AppTheme.lightTheme().copyWith(
-                  textTheme: GoogleFonts.lexendTextTheme(
-                    AppTheme.lightTheme().textTheme,
-                  ),
-                ),
+          theme: themeProvider.isDarkMode ? AppTheme.darkTheme().copyWith(textTheme: GoogleFonts.lexendTextTheme(AppTheme.darkTheme().textTheme)) : AppTheme.lightTheme().copyWith(textTheme: GoogleFonts.lexendTextTheme(AppTheme.lightTheme().textTheme)),
           initialRoute: '/',
           routes: {
             '/': (context) => HomePage(),
@@ -155,6 +143,9 @@ class _DozzaXWebsiteState extends State<DozzaXWebsite> {
             '/projects-admin': (context) => ProjectsAdminPage(),
             '/services': (context) => servicesAdminDashboardPage(),
             '/requests': (context) => ClientRequestsAdminPage(),
+            '/login': (context) => Login(),
+            '/signup': (context) => SignUp(),
+            '/profile': (context) => ProgrammerProfilePage(),
           },
         );
       },
