@@ -1,5 +1,5 @@
 import 'package:dozzax/l10n/app_localizations.dart';
-import 'package:dozzax/models/auth/ProgrammerConstractor.dart';
+import 'package:dozzax/constructor/ProgrammerConstractor.dart';
 import 'package:dozzax/view/programmers/ProgrammerCard.dart';
 import 'package:dozzax/theme/app_colors.dart';
 import 'package:flutter/material.dart';
@@ -8,14 +8,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class TeamSection extends StatelessWidget {
   final List<ProgrammerConstractor> teamMembers;
+  final ProgrammerConstractor profile;
 
-  const TeamSection({required this.teamMembers, Key? key}) : super(key: key);
+  const TeamSection({required this.teamMembers, required this.profile, Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isUth = Supabase.instance.client.auth.currentUser != null;
+    bool isProgrammer = profile.activate; // افتراض أن تفعيل البروفايل يعني أنه مبرمج
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -28,20 +30,31 @@ class TeamSection extends StatelessWidget {
                 "فريق خبراء Dozza X",
                 style: GoogleFonts.lexend(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? AppColors.darkText : AppColors.lightText),
               ),
+
               // زر الانضمام للفريق
-              isUth
-                  ? TextButton.icon(
-                      onPressed: () => showAddProgrammerDialog(context),
-                      icon: const Icon(Icons.person_add_alt_1, size: 18),
-                      label: Text("انضم إلينا", style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
-                      style: TextButton.styleFrom(foregroundColor: AppColors.primary, padding: const EdgeInsets.symmetric(horizontal: 16)),
-                    )
-                  : TextButton.icon(
-                      onPressed: () => Navigator.pushNamed(context, '/login'),
-                      icon: const Icon(Icons.person_add_alt_1, size: 18),
-                      label: Text("انضم إلينا", style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
-                      style: TextButton.styleFrom(foregroundColor: AppColors.primary, padding: const EdgeInsets.symmetric(horizontal: 16)),
-                    ),
+              if (!isUth)
+                TextButton.icon(
+                  onPressed: () => Navigator.pushNamed(context, '/login'),
+                  icon: const Icon(Icons.person_add_alt_1, size: 18),
+                  label: Text("انضم إلينا", style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.primary, padding: const EdgeInsets.symmetric(horizontal: 16)),
+                ),
+
+              if (isUth && !isProgrammer)
+                TextButton.icon(
+                  onPressed: () => showAddProgrammerDialog(context),
+                  icon: const Icon(Icons.person_add_alt_1, size: 18),
+                  label: Text("انضم إلينا", style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.primary, padding: const EdgeInsets.symmetric(horizontal: 16)),
+                ),
+
+              if (isUth && isProgrammer)
+                TextButton.icon(
+                  onPressed: () => Navigator.pushNamed(context, '/profile'),
+                  icon: const Icon(Icons.person_add_alt_1, size: 18),
+                  label: Text("عرض البروفايل", style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.primary, padding: const EdgeInsets.symmetric(horizontal: 16)),
+                ),
             ],
           ),
         ),
@@ -95,11 +108,11 @@ class TeamSection extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("إضافة مبرمج جديد لـ Dozza X"),
+        title: const Text("تقدم كا مبرمج لـ Dozza X"),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(decoration: const InputDecoration(labelText: "اسم المبرمج")),
+            const Text("هل أنت متأكد أنك تريد الانضمام إلى فريق خبراء Dozza X؟"),
             const SizedBox(height: 10),
             // يمكنك إضافة Dropdown لاختيار الـ UserRole هنا
           ],
@@ -108,8 +121,11 @@ class TeamSection extends StatelessWidget {
           TextButton(onPressed: () => Navigator.pop(context), child: const Text("إلغاء")),
           ElevatedButton(
             onPressed: () {
+              profile.activate = true; // تفعيل المشروع في البروفايل
+              profile.save();
               addNewProgrammer(context); // استدعاء دالة الإضافة
               Navigator.pop(context);
+              Navigator.pushNamed(context, '/profile'); // الانتقال لصفحة البروفايل بعد الانضمام
             },
             child: const Text("حفظ"),
           ),

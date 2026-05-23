@@ -27,9 +27,7 @@ class RequestClient extends ChangeNotifier {
       isLoading = true;
       notifyListeners();
 
-      final data = await ServicesConstractors(featureName: '', price: 0)
-          .getAllData()
-          .then((data) => data.map((e) => ServicesConstractors.fromJson(e)).toList());
+      final data = await ServicesConstractors(featureName: '', price: 0).getAllData().then((data) => data.map((e) => ServicesConstractors.fromJson(e)).toList());
 
       availableFeatures = data;
     } catch (e) {
@@ -53,75 +51,69 @@ class RequestClient extends ChangeNotifier {
 
   // الحسابات التقديرية
   int get totalEstimate {
-    int total = availableFeatures
-        .where((f) => f.selected)
-        .fold(0, (sum, f) => sum + f.price);
+    int total = availableFeatures.where((f) => f.selected).fold(0, (sum, f) => sum + f.price);
     return (total * baseComplexity).toInt();
   }
 
   String get totalWeeks {
     //احسب عدد الايام الكلي بناءً على الميزات المختارة
-    int totalDays = availableFeatures
-        .where((f) => f.selected)
-        .fold(0, (sum, f) => sum + (f.days));
-        int day = (totalDays  * baseComplexity).ceil();
-        // اذا كان اقل من اسبوع ارجع ايام بدلاً من اسابيع
-        if(day < 7) return "$day Days";
-        // تحويل الأيام إلى أسابيع (تقريبًا)
+    int totalDays = availableFeatures.where((f) => f.selected).fold(0, (sum, f) => sum + (f.days));
+    int day = (totalDays * baseComplexity).ceil();
+    // اذا كان اقل من اسبوع ارجع ايام بدلاً من اسابيع
+    if (day < 7) return "$day Days";
+    // تحويل الأيام إلى أسابيع (تقريبًا)
 
     int weeks = (day / 7).ceil();
     return "$weeks Weeks";
-    
-    }
+  }
 
-// ... داخل الكلاس الخاص بك
+  // ... داخل الكلاس الخاص بك
 
-Future<bool> sendRequest() async {
-  if (nameController.text.isEmpty || phoneController.text.isEmpty) return false;
+  Future<bool> sendRequest() async {
+    if (nameController.text.isEmpty || phoneController.text.isEmpty) return false;
 
-  isSending = true;
-  notifyListeners();
-
-  try {
-    // 1. تجهيز البيانات والميزات المختارة
-    final selectedFeatures = availableFeatures.where((f) => f.selected).toList();
-    
-    final newRequest = RequestConstructor(
-      name: nameController.text,
-      phone: phoneController.text,
-      projectType: "Custom Development",
-      details: detailsController.text,
-      features: selectedFeatures,
-    );
-
-    // 2. إرسال الطلب إلى Supabase
-    await Supabase.instance.client.from('requistclint').insert(newRequest.baseToJson());
-
-    // 3. الحفظ في SharedPreferences (يتم فقط في حال نجاح الإرسال أعلاه)
-    await _saveUserToLocal();
-
-    clearForm();
-    return true;
-  } catch (e) {
-    debugPrint('❌ sendRequest error: $e');
-    return false;
-  } finally {
-    isSending = false;
+    isSending = true;
     notifyListeners();
-  }
-}
 
-// دالة منفصلة للحفظ لضمان نظافة الكود (Clean Code)
-Future<void> _saveUserToLocal() async {
-  try {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString('user_name', nameController.text);
-    await prefs.setString('user_phone', phoneController.text);
-    debugPrint('✅ تم حفظ بيانات المستخدم محلياً بنجاح');
-  } catch (e) {
-    debugPrint('⚠️ فشل حفظ البيانات محلياً: $e');
+    try {
+      // 1. تجهيز البيانات والميزات المختارة
+      final selectedFeatures = availableFeatures.where((f) => f.selected).toList();
+
+      User? user = Supabase.instance.client.auth.currentUser; // جلب uid الحالي أو تعيين 'anonymous' إذا لم يكن مسجلاً
+      if (user == null) {
+        await Supabase.instance.client.auth.signInAnonymously();
+      }
+      final newRequest = RequestConstructor(teamMembers: [], name: nameController.text, phone: phoneController.text, projectType: "Custom Development", details: detailsController.text, features: selectedFeatures, uid: user!.id);
+
+      // 2. إرسال الطلب إلى Supabase
+      await Supabase.instance.client.from('requistclint').insert(newRequest.baseToJson());
+
+      // 3. الحفظ في SharedPreferences (يتم فقط في حال نجاح الإرسال أعلاه)
+      await _saveUserToLocal();
+
+      clearForm();
+      return true;
+    } catch (e) {
+      debugPrint('❌ sendRequest error: $e');
+      return false;
+    } finally {
+      isSending = false;
+      notifyListeners();
+    }
   }
-}
+
+  // دالة منفصلة للحفظ لضمان نظافة الكود (Clean Code)
+  Future<void> _saveUserToLocal() async {
+    try {
+      User? user = Supabase.instance.client.auth.currentUser; // جلب uid الحالي أو تعيين 'anonymous' إذا لم يكن مسجلاً
+
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_id', user?.id ?? '');
+      debugPrint('✅ تم حفظ بيانات المستخدم محلياً بنجاح');
+    } catch (e) {
+      debugPrint('⚠️ فشل حفظ البيانات محلياً: $e');
+    }
+  }
 
   void clearForm() {
     nameController.clear();

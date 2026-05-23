@@ -1,4 +1,5 @@
 import 'package:dozzax/constructor/myConstructors.dart';
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 enum UserRole {
@@ -43,7 +44,7 @@ class ProgrammerConstractor extends MyConstructors {
       levelExp = json['levelExp'] ?? UserRole.junior.name,
       experians = List<int>.from(json['experians'] ?? []),
       projectId = json['projectId'] ?? 0,
-      admin = json['king'] ?? false, // ربط 'king' بـ admin للاحترافية
+      admin = json['admin'] ?? false, // ربط 'king' بـ admin للاحترافية
       activate = json['activate'] ?? true,
       block = json['block'] ?? false,
       isavailable = json['isavailable'] ?? true,
@@ -63,7 +64,7 @@ class ProgrammerConstractor extends MyConstructors {
       'experians': experians,
       'levelExp': levelExp,
       'projectId': projectId,
-      'king': admin, // الحقل في الداتابيز
+      'admin': admin, // الحقل في الداتابيز
       'activate': activate,
       'block': block,
       'isavailable': isavailable,
@@ -71,23 +72,19 @@ class ProgrammerConstractor extends MyConstructors {
     return data;
   }
 
-  // --- العمليات الخاصة بـ Supabase ---
-
-  // الإضافة باستخدام منطق الـ Auth الخاص بـ Dozza X
-  @override
-  Future<bool> insert() async {
-    final authUser = Supabase.instance.client.auth.currentUser;
-    if (authUser == null) return false;
-
-    final payload = baseToJson();
-    payload['uid'] = authUser.id; // ربط السجل باليوزر الحالي
-    payload.remove('id'); // ترك المعرف للسيرفر
-
+  // ميثود مساعدة داخل الأب للتعامل مع المبرمجين
+  Future<bool> upsertForUser() async {
     try {
-      await Supabase.instance.client.from(tableName).upsert(payload);
+      final authUser = Supabase.instance.client.auth.currentUser;
+      if (authUser == null) return false;
+
+      final payload = baseToJson();
+      payload['uid'] = authUser.id; // ربط الـ uid تلقائياً
+
+      await Supabase.instance.client.from(tableName).upsert(payload, onConflict: 'uid');
       return true;
     } catch (e) {
-      print("Dozza X Error (Insert Programmer): $e");
+      debugPrint("User Save Error: $e");
       return false;
     }
   }

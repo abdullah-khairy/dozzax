@@ -1,5 +1,7 @@
 import 'package:dozzax/constructor/servicesConstractor.dart';
-import 'package:dozzax/models/auth/ProgrammerConstractor.dart';
+import 'package:dozzax/constructor/ProgrammerConstractor.dart';
+import 'package:dozzax/view/programmers/activProject.dart';
+import 'package:dozzax/view/programmers/freeProject.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dozzax/theme/app_colors.dart';
@@ -63,7 +65,7 @@ class _ProgrammerProfilePageState extends State<ProgrammerProfilePage> {
       profile.phone = phoneController.text;
 
       // عملية الـ Update (باستخدام الدالة الموروثة من MyConstructors)
-      bool success = await profile.insert(); // تم استخدام insert لأنها تستخدم upsert داخلياً
+      bool success = await profile.upsertForUser(); // تم استخدام insert لأنها تستخدم upsert داخلياً
 
       if (mounted) {
         setState(() => isLoading = false);
@@ -85,6 +87,15 @@ class _ProgrammerProfilePageState extends State<ProgrammerProfilePage> {
               onPressed: _saveProfile,
               icon: const Icon(Icons.save_as_outlined, color: AppColors.primary),
             ),
+          IconButton(
+            onPressed: () async {
+              nameController = TextEditingController();
+              phoneController = TextEditingController();
+              await _loadInitialData();
+              setState(() {});
+            },
+            icon: Icon(Icons.restart_alt, color: AppColors.primaryDark),
+          ),
         ],
       ),
       body: isLoading
@@ -108,6 +119,12 @@ class _ProgrammerProfilePageState extends State<ProgrammerProfilePage> {
                     const SizedBox(height: 30),
                     _buildSectionTitle("تقنيات وخدمات أتقنها (Experiences)"),
                     _buildServicesGrid(),
+
+                    const SizedBox(height: 30),
+
+                    //المشاريع المتاحه لقدرات المبرمج الحالي
+                    if (profile.isavailable) FreeProject(profile: profile),
+                    if (!profile.isavailable) ActivProject(profile: profile),
                   ],
                 ),
               ),

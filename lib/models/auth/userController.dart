@@ -1,4 +1,4 @@
-import 'package:dozzax/models/auth/ProgrammerConstractor.dart';
+import 'package:dozzax/constructor/ProgrammerConstractor.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 

@@ -162,6 +162,7 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
             spacing: 8,
             runSpacing: 8,
             children: [
+              // زر الإرسال
               ElevatedButton(
                 onPressed: controller.isSending ? null : () => _handleSubmit(controller),
                 style: ElevatedButton.styleFrom(
@@ -175,10 +176,11 @@ class _ContactEstimationPageState extends State<ContactEstimationPage> {
                         style: GoogleFonts.lexend(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
               ),
+              // زر إنشاء PDF
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
                 onPressed: () => PdfService.generateVisualQuotation(
-                  RequestConstructor(name: controller.nameController.text, phone: controller.phoneController.text, projectType: "Custom Development", details: controller.detailsController.text, features: controller.availableFeatures.where((f) => f.selected).toList()),
+                  RequestConstructor(name: controller.nameController.text, phone: controller.phoneController.text, projectType: "Custom Development", details: controller.detailsController.text, features: controller.availableFeatures.where((f) => f.selected).toList(), teamMembers: []),
                 ), // استدعاء الخدمة هنا
                 icon: const Icon(Icons.picture_as_pdf, color: Colors.white),
                 label: const Text("إنشاء عرض سعر PDF", style: TextStyle(fontSize: 12, color: Colors.white)),

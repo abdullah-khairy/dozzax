@@ -1,3 +1,4 @@
+import 'package:dozzax/constructor/ProgrammerConstractor.dart';
 import 'package:dozzax/view/pages/MyRequestsPage.dart';
 import 'package:dozzax/view/programmers/TeamSection.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,35 @@ class _HomePageState extends State<HomePage> {
     Scrollable.ensureVisible(key.currentContext!, duration: const Duration(seconds: 1), curve: Curves.easeInOut);
   }
 
+  ProgrammerConstractor profile = ProgrammerConstractor();
+  List<ProgrammerConstractor> programmers = [];
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    _loadInitialData();
+  }
+
+  // جلب البيانات من Supabase
+  Future<void> _loadInitialData() async {
+    try {
+      // 1. جلب كافة الخدمات المتاحة في الشركة
+      final allprogrammer = await ProgrammerConstractor().getAllData().then((data) => data.map((e) => ProgrammerConstractor.fromJson(e)).toList());
+      // 2. جلب بيانات بروفايل المبرمج الحالي
+      final profileData = await profile.getProfileData(null);
+
+      setState(() {
+        // print("allServices: ${allServices.map((s) => s.baseToJson()).toList()}"); // طباعة أسماء الخدمات للتأكد
+        if (profileData != null) {
+          profile = profileData;
+          programmers = allprogrammer;
+        }
+      });
+    } catch (e) {
+      debugPrint("Error loading profile: $e");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -35,7 +65,7 @@ class _HomePageState extends State<HomePage> {
           children: [
             Row(
               children: [
-                Expanded(child: CustomAppBar()), // استخدام الـ AppBar المخصص داخل Row
+                Expanded(child: CustomAppBar(profile: profile)), // استخدام الـ AppBar المخصص داخل Row
               ],
             ),
             // قسم الهيرو مع تمرير دوال النقر
@@ -51,7 +81,8 @@ class _HomePageState extends State<HomePage> {
             StatsSection(), // الإحصائيات
             // ربط مفتاح المعرض
             PortfolioPage(key: _portfolioKey),
-            TeamSection(teamMembers: []), // سيتم جلب الأعضاء لاحقًا
+            TeamSection(teamMembers: programmers, profile: profile), // سيتم جلب الأعضاء لاحقًا
+            SizedBox(height: 50),
             MainFooter(),
           ],
         ),

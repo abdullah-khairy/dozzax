@@ -68,7 +68,7 @@ class AppLocalizations {
   String get contact => _getString('contact', 'اتصل بنا');
   String get gizaEgypt => _getString('gizaEgypt', 'الجيزة، جمهورية مصر العربية');
   String get supportEmail => _getString('supportEmail', 'support@dozzax.com');
-  String get liveChat => _getString('liveChat', 'المحادثة المباشرة');
+  String get liveChat => _getString('liveChat', 'المحادثة واتساب المباشرة');
   String get copyright => _getString('copyright', '© 2026 Dozza X. جميع الحقوق محفوظة لشركة دوزا إكس.');
 
   // Contact & Estimation Page

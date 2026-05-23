@@ -300,13 +300,9 @@ class PdfService {
                 ],
               ),
               pw.SizedBox(height: 10),
+
               pw.Text(
-                "ملاحظة: السعر  يشمل تكاليف الكود المصدي للمشروع يدعم كافه الاجهزه الموبايل والكمبيوتر .",
-                style: pw.TextStyle(font: reg, fontSize: 8, color: PdfColors.grey700),
-              ),
-              pw.SizedBox(height: 10),
-              pw.Text(
-                "ملاحظة: السعر لا يشمل تكاليف الاشتراكات المستقبليه أو الضرائب .",
+                "ملاحظة: السعر لا يشمل السورس (الكود المصدري) \n ولا يشمل الضرائب .",
                 style: pw.TextStyle(font: reg, fontSize: 8, color: PdfColors.grey700),
               ),
               pw.SizedBox(height: 15),

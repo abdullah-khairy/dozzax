@@ -23,11 +23,8 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      final data = await Supabase.instance.client
-          .from('featureprices')
-          .select()
-          .order('id', ascending: true);
-      
+      final data = await Supabase.instance.client.from('featureprices').select().order('id', ascending: true);
+
       setState(() {
         _features = (data as List).map((e) => ServicesConstractors.fromJson(e)).toList();
         _isLoading = false;
@@ -42,7 +39,7 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
     final nameCtrl = TextEditingController(text: feature?.featureName ?? "");
     final priceCtrl = TextEditingController(text: feature?.price.toString() ?? "");
     final daysCtrl = TextEditingController(text: feature?.days.toString() ?? "");
-    
+
     // قائمة مؤقتة لإدارة خطوات خارطة الطريق داخل الديالوج
     List<RoadmapConstructor> tempRoadmaps = List.from(feature?.roadmaps ?? []);
 
@@ -53,8 +50,8 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
           backgroundColor: AppColors.darkSurface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(
-            feature == null ? "إضافة ميزة تقنية" : "تعديل الميزة والخدمة", 
-            style: GoogleFonts.lexend(color: Colors.white, fontWeight: FontWeight.bold)
+            feature == null ? "إضافة ميزة تقنية" : "تعديل الميزة والخدمة",
+            style: GoogleFonts.lexend(color: Colors.white, fontWeight: FontWeight.bold),
           ),
           content: Container(
             width: 600, // زيادة العرض لاستيعاب خارطة الطريق
@@ -73,7 +70,7 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
                     ],
                   ),
                   const Divider(color: Colors.white10, height: 40),
-                  
+
                   // --- قسم إدارة خارطة الطريق (Roadmap) ---
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -83,18 +80,14 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
                         icon: Icon(Icons.add_circle, color: Colors.greenAccent),
                         onPressed: () {
                           setDialogState(() {
-                            tempRoadmaps.add(RoadmapConstructor(
-                              stepOrder: tempRoadmaps.length + 1,
-                              titleAr: "",
-                              descriptionAr: "",
-                            ));
+                            tempRoadmaps.add(RoadmapConstructor(stepOrder: tempRoadmaps.length + 1, titleAr: "", descriptionAr: ""));
                           });
                         },
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  
+
                   ...tempRoadmaps.asMap().entries.map((entry) {
                     int idx = entry.key;
                     var step = entry.value;
@@ -106,12 +99,19 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
                         children: [
                           Row(
                             children: [
-                              CircleAvatar(radius: 12, backgroundColor: AppColors.primary, child: Text("${step.stepOrder}", style: TextStyle(fontSize: 10))),
+                              CircleAvatar(
+                                radius: 12,
+                                backgroundColor: AppColors.primary,
+                                child: Text("${step.stepOrder}", style: TextStyle(fontSize: 10)),
+                              ),
                               const SizedBox(width: 10),
                               Expanded(child: _buildInlineField("عنوان المرحلة", (v) => step.titleAr = v, step.titleAr)),
-                              IconButton(icon: Icon(Icons.delete, color: Colors.redAccent, size: 18), onPressed: () {
-                                setDialogState(() => tempRoadmaps.removeAt(idx));
-                              }),
+                              IconButton(
+                                icon: Icon(Icons.delete, color: Colors.redAccent, size: 18),
+                                onPressed: () {
+                                  setDialogState(() => tempRoadmaps.removeAt(idx));
+                                },
+                              ),
                             ],
                           ),
                           const SizedBox(height: 5),
@@ -125,7 +125,10 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: Text("إلغاء", style: TextStyle(color: Colors.white60))),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text("إلغاء", style: TextStyle(color: Colors.white60)),
+            ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, padding: EdgeInsets.symmetric(horizontal: 25, vertical: 12)),
               onPressed: () async {
@@ -136,7 +139,7 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
                   days: int.tryParse(daysCtrl.text) ?? 0,
                   roadmaps: tempRoadmaps, // حفظ الخارطة الجديدة
                 );
-                
+
                 try {
                   if (feature == null) {
                     await newFeature.insert();
@@ -151,7 +154,10 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
                   _showMsg("فشلت العملية: $e", isError: true);
                 }
               },
-              child: Text("حفظ شامل", style: GoogleFonts.lexend(fontWeight: FontWeight.bold, color: Colors.white)),
+              child: Text(
+                "حفظ شامل",
+                style: GoogleFonts.lexend(fontWeight: FontWeight.bold, color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -160,36 +166,41 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
   }
 
   Widget _buildInlineField(String hint, Function(String) onChange, String initial) {
-  return TextFormField(
-    initialValue: initial,
-    onChanged: onChange,
-    // تسمح للحق بالتمدد لعدد غير محدود من الأسطر حسب طول النص
-    maxLines: null, 
-    // يحدد نوع لوحة المفاتيح لتكون متعددة الأسطر لسهولة الإدخال
-    keyboardType: TextInputType.multiline, 
-    style: const TextStyle(color: Colors.black, fontSize: 12),
-    decoration: InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: Colors.black45),
-      isDense: true,
-      border: InputBorder.none,
-      // تأكد من ضبط الحواف الداخلية ليتنفس النص عند تعدد الأسطر
-      contentPadding: const EdgeInsets.symmetric(vertical: 8), 
-    ),
-  );
-}
+    return TextFormField(
+      initialValue: initial,
+      onChanged: onChange,
+      // تسمح للحق بالتمدد لعدد غير محدود من الأسطر حسب طول النص
+      maxLines: null,
+      // يحدد نوع لوحة المفاتيح لتكون متعددة الأسطر لسهولة الإدخال
+      keyboardType: TextInputType.multiline,
+      style: const TextStyle(color: Colors.black, fontSize: 12),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: Colors.black45),
+        isDense: true,
+        border: InputBorder.none,
+        // تأكد من ضبط الحواف الداخلية ليتنفس النص عند تعدد الأسطر
+        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+      ),
+    );
+  }
 
   // ... (باقي ميثودات الصفحة buildContent, statCard, etc كما هي في الكود السابق)
-  
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.darkBg,
       appBar: AppBar(
         title: Text("Dozza X - Services Roadmap Admin", style: GoogleFonts.lexend(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.lightTextSecondary,
         elevation: 0,
-        actions: [IconButton(icon: Icon(Icons.refresh, color: AppColors.primary), onPressed: _loadData)],
+        actions: [
+          IconButton(
+            icon: Icon(Icons.refresh, color: AppColors.primary),
+            onPressed: _loadData,
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
@@ -202,52 +213,64 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
   }
 
   Widget _buildContent() {
-    return ListView(
-      padding: EdgeInsets.all(20),
-      children: [
-        _buildStatCards(),
-        const SizedBox(height: 30),
-        _buildResponsiveTable(),
-      ],
-    );
+    return ListView(padding: EdgeInsets.all(20), children: [_buildStatCards(), const SizedBox(height: 30), _buildResponsiveTable()]);
   }
 
   Widget _buildStatCards() {
-    return Wrap(
-      spacing: 20,
-      runSpacing: 20,
-      children: [
-        _statCard("إجمالي الخدمات", _features.length.toString(), Icons.layers, Colors.blue),
-        _statCard("متوسط السعر", "\$${_calcAvgPrice()}", Icons.account_balance_wallet, Colors.green),
-      ],
-    );
+    return Wrap(spacing: 20, runSpacing: 20, children: [_statCard("إجمالي الخدمات", _features.length.toString(), Icons.layers, Colors.blue), _statCard("متوسط السعر", "\$${_calcAvgPrice()}", Icons.account_balance_wallet, Colors.green)]);
   }
 
   Widget _buildResponsiveTable() {
     return Container(
-      decoration: BoxDecoration(color: AppColors.darkSurface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white10)),
+      decoration: BoxDecoration(
+        color: AppColors.darkSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white10),
+      ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
             columns: [
-              DataColumn(label: Text("الخدمة", style: GoogleFonts.lexend(color: AppColors.primary))),
-              DataColumn(label: Text("السعر", style: GoogleFonts.lexend(color: AppColors.primary))),
-              DataColumn(label: Text("الخارطة", style: GoogleFonts.lexend(color: AppColors.primary))),
-              DataColumn(label: Text("الإجراءات", style: GoogleFonts.lexend(color: AppColors.primary))),
+              DataColumn(
+                label: Text("الخدمة", style: GoogleFonts.lexend(color: AppColors.primary)),
+              ),
+              DataColumn(
+                label: Text("السعر", style: GoogleFonts.lexend(color: AppColors.primary)),
+              ),
+              DataColumn(
+                label: Text("الخارطة", style: GoogleFonts.lexend(color: AppColors.primary)),
+              ),
+              DataColumn(
+                label: Text("الإجراءات", style: GoogleFonts.lexend(color: AppColors.primary)),
+              ),
             ],
-            rows: _features.map((f) => DataRow(cells: [
-              DataCell(Text(f.featureName, style: TextStyle(color: Colors.white))),
-              DataCell(Text("\$${f.price}", style: TextStyle(color: Colors.greenAccent))),
-              DataCell(Text("${f.roadmaps.length} مراحل")),
-              DataCell(Row(
-                children: [
-                  IconButton(icon: Icon(Icons.edit, color: Colors.blueAccent), onPressed: () => _showFeatureDialog(feature: f)),
-                  IconButton(icon: Icon(Icons.delete, color: Colors.redAccent), onPressed: () => _confirmDelete(f)),
-                ],
-              )),
-            ])).toList(),
+            rows: _features
+                .map(
+                  (f) => DataRow(
+                    cells: [
+                      DataCell(Text(f.featureName, style: TextStyle(color: Colors.white))),
+                      DataCell(Text("\$${f.price}", style: TextStyle(color: Colors.greenAccent))),
+                      DataCell(Text("${f.roadmaps.length} مراحل")),
+                      DataCell(
+                        Row(
+                          children: [
+                            IconButton(
+                              icon: Icon(Icons.edit, color: Colors.blueAccent),
+                              onPressed: () => _showFeatureDialog(feature: f),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.delete, color: Colors.redAccent),
+                              onPressed: () => _confirmDelete(f),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+                .toList(),
           ),
         ),
       ),
@@ -257,16 +280,29 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
   // (دوال المساعدة الباقية تظل كما هي)
   Widget _statCard(String title, String val, IconData icon, Color color) {
     return Container(
-      width: 250, padding: EdgeInsets.all(25),
-      decoration: BoxDecoration(color: AppColors.darkSurface, borderRadius: BorderRadius.circular(20), border: Border.all(color: color.withOpacity(0.2))),
-      child: Row(children: [
-        Icon(icon, color: color, size: 40),
-        const SizedBox(width: 20),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: TextStyle(color: Colors.white54, fontSize: 12)),
-          Text(val, style: GoogleFonts.lexend(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
-        ])
-      ]),
+      width: 250,
+      padding: EdgeInsets.all(25),
+      decoration: BoxDecoration(
+        color: AppColors.darkSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 40),
+          const SizedBox(width: 20),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: TextStyle(color: Colors.white54, fontSize: 12)),
+              Text(
+                val,
+                style: GoogleFonts.lexend(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -277,8 +313,10 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
       style: TextStyle(color: Colors.white),
       decoration: InputDecoration(
         prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
-        labelText: label, labelStyle: TextStyle(color: Colors.white38),
-        filled: true, fillColor: Colors.black26,
+        labelText: label,
+        labelStyle: TextStyle(color: Colors.white38),
+        filled: true,
+        fillColor: Colors.black26,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       ),
     );
@@ -292,10 +330,17 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
         title: Text("حذف الميزة؟"),
         content: Text("هل أنت متأكد من حذف ${f.featureName}؟"),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text("إلغاء", style: TextStyle(color: Colors.white60))),
           TextButton(
-            onPressed: () async { await f.delete(); Navigator.pop(context); _loadData(); }, 
-            child: Text("حذف", style: TextStyle(color: Colors.redAccent))
+            onPressed: () => Navigator.pop(context),
+            child: Text("إلغاء", style: TextStyle(color: Colors.white60)),
+          ),
+          TextButton(
+            onPressed: () async {
+              await f.delete();
+              Navigator.pop(context);
+              _loadData();
+            },
+            child: Text("حذف", style: TextStyle(color: Colors.redAccent)),
           ),
         ],
       ),
@@ -309,11 +354,13 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
   }
 
   void _showMsg(String msg, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg, style: GoogleFonts.lexend()), 
-      backgroundColor: isError ? Colors.redAccent : AppColors.primary,
-      behavior: SnackBarBehavior.floating,
-      margin: EdgeInsets.all(20),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg, style: GoogleFonts.lexend()),
+        backgroundColor: isError ? Colors.redAccent : AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.all(20),
+      ),
+    );
   }
 }

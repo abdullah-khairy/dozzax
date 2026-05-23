@@ -1,3 +1,4 @@
+import 'package:dozzax/constructor/ProgrammerConstractor.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -7,8 +8,8 @@ import 'package:dozzax/l10n/app_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const CustomAppBar({Key? key}) : super(key: key);
-
+  const CustomAppBar({Key? key, required this.profile}) : super(key: key);
+  final ProgrammerConstractor profile;
   @override
   Size get preferredSize => const Size.fromHeight(80);
 
@@ -42,11 +43,11 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               if (!isMobile && aute != null)
                 Row(
                   children: [
-                    // _navItem(context, localizations.home, () => Navigator.pushNamed(context, '/')),
-                    _navItem(context, localizations.profile, () => Navigator.pushNamed(context, '/profile')),
-                    // _navItem(context, localizations.requests, () => Navigator.pushNamed(context, '/requests')),
-                    // _navItem(context, localizations.services, () => Navigator.pushNamed(context, '/services')),
-                    // _navItem(context, localizations.portfolio, () => Navigator.pushNamed(context, '/projects-admin')),
+                    // if (profile.admin) _navItem(context, localizations.home, () => Navigator.pushNamed(context, '/')),
+                    if (profile.activate) _navItem(context, localizations.profile, () => Navigator.pushNamed(context, '/profile')),
+                    if (profile.admin) _navItem(context, localizations.requests, () => Navigator.pushNamed(context, '/requests')),
+                    if (profile.admin) _navItem(context, localizations.services, () => Navigator.pushNamed(context, '/services')),
+                    if (profile.admin) _navItem(context, localizations.portfolio, () => Navigator.pushNamed(context, '/projects-admin')),
                     const SizedBox(width: 15),
                   ],
                 ),
@@ -61,11 +62,11 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                   onSelected: (route) => Navigator.pushNamed(context, route),
                   itemBuilder: (context) => [
-                    // _buildPopupItem(localizations.home, Icons.home_outlined, '/', isDark),
-                    _buildPopupItem(localizations.profile, Icons.person_outlined, '/profile', isDark),
-                    // _buildPopupItem(localizations.requests, Icons.assignment_outlined, '/requests', isDark),
-                    // _buildPopupItem(localizations.services, Icons.build_circle_outlined, '/services', isDark),
-                    // _buildPopupItem(localizations.portfolio, Icons.business_center_outlined, '/projects-admin', isDark),
+                    // if (profile.admin) _buildPopupItem(localizations.home, Icons.home_outlined, '/', isDark),
+                    if (profile.activate) _buildPopupItem(localizations.profile, Icons.person_outlined, '/profile', isDark),
+                    if (profile.admin) _buildPopupItem(localizations.requests, Icons.assignment_outlined, '/requests', isDark),
+                    if (profile.admin) _buildPopupItem(localizations.services, Icons.build_circle_outlined, '/services', isDark),
+                    if (profile.admin) _buildPopupItem(localizations.portfolio, Icons.business_center_outlined, '/projects-admin', isDark),
                   ],
                 ),
 
