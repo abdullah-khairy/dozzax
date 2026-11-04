@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:dozzax/main.dart'; // للتأكد من الوصول لـ ThemeProvider و LanguageProvider
 import 'package:dozzax/theme/app_colors.dart';
 import 'package:dozzax/l10n/app_localizations.dart';
+import 'package:dozzax/l10n/string_extensions.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -19,6 +20,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 600;
+    final useMenu = screenWidth < 1280;
     final localizations = AppLocalizations.of(context);
     final aute = Supabase.instance.client.auth.currentUser;
     return Consumer2<ThemeProvider, LanguageProvider>(
@@ -36,24 +38,31 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             // عنوان الشركة (Logo)
             title: Text(
               localizations.dozzax,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.lexend(fontWeight: FontWeight.bold, fontSize: 24, color: isDark ? AppColors.darkText : AppColors.lightText),
             ),
             actions: [
+              if (!useMenu && aute == null) _navItem(context, localizations.login, () => Navigator.pushNamed(context, '/login')),
+
               // 1. روابط التنقل للديسكتوب فقط
-              if (!isMobile && aute != null)
+              if (!useMenu && aute != null)
                 Row(
                   children: [
                     // if (profile.admin) _navItem(context, localizations.home, () => Navigator.pushNamed(context, '/')),
                     if (profile.activate) _navItem(context, localizations.profile, () => Navigator.pushNamed(context, '/profile')),
+                    _navItem(context, "البرامج المجتمعية".tr(context), () => Navigator.pushNamed(context, '/community')),
                     if (profile.admin) _navItem(context, localizations.requests, () => Navigator.pushNamed(context, '/requests')),
                     if (profile.admin) _navItem(context, localizations.services, () => Navigator.pushNamed(context, '/services')),
                     if (profile.admin) _navItem(context, localizations.portfolio, () => Navigator.pushNamed(context, '/projects-admin')),
+                    if (profile.admin) _navItem(context, "إدارة البرامج".tr(context), () => Navigator.pushNamed(context, '/community-admin')),
                     const SizedBox(width: 15),
                   ],
                 ),
+              if (!useMenu) _navItem(context, localizations.contactUs, () => Navigator.pushNamed(context, '/support-chat')),
 
-              // 2. قائمة بوب أب للموبايل فقط
-              if (isMobile && aute != null)
+              // 2. قائمة بوب أب للشاشات الضيقة
+              if (useMenu)
                 PopupMenuButton<String>(
                   icon: const Icon(Icons.menu, color: AppColors.primary),
                   tooltip: "Menu",
@@ -62,11 +71,15 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                   onSelected: (route) => Navigator.pushNamed(context, route),
                   itemBuilder: (context) => [
+                    _buildPopupItem(localizations.contactUs, Icons.support_agent_outlined, '/support-chat', isDark),
+                    if (aute == null) _buildPopupItem(localizations.login, Icons.login, '/login', isDark),
                     // if (profile.admin) _buildPopupItem(localizations.home, Icons.home_outlined, '/', isDark),
-                    if (profile.activate) _buildPopupItem(localizations.profile, Icons.person_outlined, '/profile', isDark),
-                    if (profile.admin) _buildPopupItem(localizations.requests, Icons.assignment_outlined, '/requests', isDark),
-                    if (profile.admin) _buildPopupItem(localizations.services, Icons.build_circle_outlined, '/services', isDark),
-                    if (profile.admin) _buildPopupItem(localizations.portfolio, Icons.business_center_outlined, '/projects-admin', isDark),
+                    if (aute != null && profile.activate) _buildPopupItem(localizations.profile, Icons.person_outlined, '/profile', isDark),
+                    if (aute != null) _buildPopupItem("البرامج المجتمعية".tr(context), Icons.people_outline, '/community', isDark),
+                    if (aute != null && profile.admin) _buildPopupItem(localizations.requests, Icons.assignment_outlined, '/requests', isDark),
+                    if (aute != null && profile.admin) _buildPopupItem(localizations.services, Icons.build_circle_outlined, '/services', isDark),
+                    if (aute != null && profile.admin) _buildPopupItem(localizations.portfolio, Icons.business_center_outlined, '/projects-admin', isDark),
+                    if (aute != null && profile.admin) _buildPopupItem("إدارة البرامج المجتمعية".tr(context), Icons.admin_panel_settings_outlined, '/community-admin', isDark),
                   ],
                 ),
 
@@ -85,6 +98,18 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                 onPressed: () => langProvider.toggleLanguage(),
                 tooltip: langProvider.appLocale.languageCode == 'ar' ? "English" : "العربية",
               ),
+              const SizedBox(width: 15),
+
+              // زر تسجيل الخروج
+              if (aute != null)
+                IconButton(
+                  icon: const Icon(Icons.logout, color: AppColors.primary, size: 20),
+                  onPressed: () async {
+                    await Supabase.instance.client.auth.signOut();
+                    Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+                  },
+                  // tooltip: localizations,
+                ),
             ],
           ),
         );

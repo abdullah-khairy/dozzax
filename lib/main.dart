@@ -1,14 +1,17 @@
-import 'package:dozzax/constructor/ProgrammerConstractor.dart';
 import 'package:dozzax/view/admin/ClientRequestsAdminPage.dart';
 import 'package:dozzax/view/admin/servicesAdminDashboardPage.dart';
 import 'package:dozzax/view/admin/ProjectsAdminPage.dart';
 import 'package:dozzax/models/requestClient.dart';
 import 'package:dozzax/view/auth/login.dart';
 import 'package:dozzax/view/auth/signUp.dart';
+import 'package:dozzax/view/pages/CommunityAppsPage.dart';
+import 'package:dozzax/view/admin/CommunityAdminPage.dart';
 import 'package:dozzax/view/pages/AmoProductPage.dart';
 import 'package:dozzax/view/pages/ContactEstimationPage.dart';
 import 'package:dozzax/view/pages/Home.dart';
 import 'package:dozzax/view/pages/PortfolioPage.dart';
+import 'package:dozzax/view/pages/SupportChatPage.dart';
+import 'package:dozzax/view/pages/WebsiteInfoPage.dart';
 import 'package:dozzax/theme/app_colors.dart';
 import 'package:dozzax/l10n/app_localizations.dart';
 import 'package:dozzax/models/auth/saved_login_middleware.dart';
@@ -126,6 +129,46 @@ class _DozzaXWebsiteState extends State<DozzaXWebsite> {
     // التصحيح: يجب استخدام Consumer للـ LanguageProvider لكي يتحدث التطبيق عند تغيير اللغة
     return Consumer2<ThemeProvider, LanguageProvider>(
       builder: (context, themeProvider, langProvider, child) {
+        final routes = <String, WidgetBuilder>{
+          '/': (context) => HomePage(),
+          '/amo': (context) => AmoProductPage(),
+          '/contact': (context) => ContactEstimationPage(),
+          '/portfolio': (context) => PortfolioPage(),
+          '/projects-admin': (context) => ProjectsAdminPage(),
+          '/services': (context) => servicesAdminDashboardPage(),
+          '/requests': (context) => ClientRequestsAdminPage(),
+          '/support-chat': (context) => const SupportChatPage(),
+          '/login': (context) => Login(),
+          '/signup': (context) => SignUp(),
+          '/profile': (context) => ProgrammerProfilePage(),
+          '/community': (context) => const CommunityAppsPage(),
+          '/community-admin': (context) => const CommunityAdminPage(),
+          '/about': (context) => const WebsiteInfoPage(type: WebsiteInfoType.about),
+          '/terms': (context) => const WebsiteInfoPage(type: WebsiteInfoType.terms),
+          '/refund-policy': (context) => const WebsiteInfoPage(type: WebsiteInfoType.refunds),
+          '/privacy-policy': (context) => const WebsiteInfoPage(type: WebsiteInfoType.privacy),
+          '/shipping-policy': (context) => const WebsiteInfoPage(type: WebsiteInfoType.shipping),
+          '/checkout': (context) => const WebsiteInfoPage(type: WebsiteInfoType.checkout),
+        };
+        Route<dynamic>? generateRoute(RouteSettings settings) {
+          final uri = Uri.tryParse(settings.name ?? '');
+          final segments = uri?.pathSegments.where((segment) => segment.isNotEmpty).toList();
+          if (segments != null && segments.length == 2 && (segments.first == 'project' || segments.first == 'amo')) {
+            final projectMatch = RegExp(r'^(?:.*-)?(\d+)$').firstMatch(segments.last);
+            final projectId = projectMatch == null ? null : int.tryParse(projectMatch.group(1)!);
+            if (projectId != null) {
+              return MaterialPageRoute<void>(
+                settings: settings,
+                builder: (_) => AmoProductPage(projectId: projectId),
+              );
+            }
+          }
+          if (uri?.path == '/community') {
+            return MaterialPageRoute<void>(settings: settings, builder: (_) => const CommunityAppsPage());
+          }
+          return null;
+        }
+
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Dozza X',
@@ -135,19 +178,26 @@ class _DozzaXWebsiteState extends State<DozzaXWebsite> {
           localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
           supportedLocales: const [Locale('ar'), Locale('en')],
           theme: themeProvider.isDarkMode ? AppTheme.darkTheme().copyWith(textTheme: GoogleFonts.lexendTextTheme(AppTheme.darkTheme().textTheme)) : AppTheme.lightTheme().copyWith(textTheme: GoogleFonts.lexendTextTheme(AppTheme.lightTheme().textTheme)),
-          initialRoute: '/',
-          routes: {
-            '/': (context) => HomePage(),
-            '/amo': (context) => AmoProductPage(),
-            '/contact': (context) => ContactEstimationPage(),
-            '/portfolio': (context) => PortfolioPage(),
-            '/projects-admin': (context) => ProjectsAdminPage(),
-            '/services': (context) => servicesAdminDashboardPage(),
-            '/requests': (context) => ClientRequestsAdminPage(),
-            '/login': (context) => Login(),
-            '/signup': (context) => SignUp(),
-            '/profile': (context) => ProgrammerProfilePage(),
+          initialRoute: Uri.base.path,
+          routes: routes,
+          onGenerateInitialRoutes: (initialRoute) {
+            final settings = RouteSettings(name: initialRoute);
+            final generatedRoute = generateRoute(settings);
+            if (generatedRoute != null) return [generatedRoute];
+
+            final routeBuilder = routes[initialRoute];
+            if (routeBuilder != null) {
+              return [MaterialPageRoute<void>(settings: settings, builder: routeBuilder)];
+            }
+
+            return [
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/'),
+                builder: routes['/']!,
+              ),
+            ];
           },
+          onGenerateRoute: generateRoute,
         );
       },
     );

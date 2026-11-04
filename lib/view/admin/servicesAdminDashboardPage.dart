@@ -36,6 +36,7 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
   }
 
   void _showFeatureDialog({ServicesConstractors? feature}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final nameCtrl = TextEditingController(text: feature?.featureName ?? "");
     final priceCtrl = TextEditingController(text: feature?.price.toString() ?? "");
     final daysCtrl = TextEditingController(text: feature?.days.toString() ?? "");
@@ -47,11 +48,14 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.darkSurface,
+          backgroundColor: AppColors.surface(context),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(
             feature == null ? "إضافة ميزة تقنية" : "تعديل الميزة والخدمة",
-            style: GoogleFonts.lexend(color: Colors.white, fontWeight: FontWeight.bold),
+            style: GoogleFonts.lexend(
+              color: AppColors.text(context),
+              fontWeight: FontWeight.bold,
+            ),
           ),
           content: Container(
             width: 600, // زيادة العرض لاستيعاب خارطة الطريق
@@ -69,7 +73,7 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
                       Expanded(child: _buildModernField("الأيام", daysCtrl, Icons.calendar_today, isNumber: true)),
                     ],
                   ),
-                  const Divider(color: Colors.white10, height: 40),
+                  Divider(color: Theme.of(context).dividerColor, height: 40),
 
                   // --- قسم إدارة خارطة الطريق (Roadmap) ---
                   Row(
@@ -94,7 +98,13 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
                     return Container(
                       margin: EdgeInsets.only(bottom: 10),
                       padding: EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkBg : AppColors.lightSecondary,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                        ),
+                      ),
                       child: Column(
                         children: [
                           Row(
@@ -102,7 +112,13 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
                               CircleAvatar(
                                 radius: 12,
                                 backgroundColor: AppColors.primary,
-                                child: Text("${step.stepOrder}", style: TextStyle(fontSize: 10)),
+                                child: Text(
+                                  "${step.stepOrder}",
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(child: _buildInlineField("عنوان المرحلة", (v) => step.titleAr = v, step.titleAr)),
@@ -127,7 +143,10 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text("إلغاء", style: TextStyle(color: Colors.white60)),
+              child: Text(
+                "إلغاء",
+                style: TextStyle(color: AppColors.secondaryText(context)),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, padding: EdgeInsets.symmetric(horizontal: 25, vertical: 12)),
@@ -173,10 +192,10 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
       maxLines: null,
       // يحدد نوع لوحة المفاتيح لتكون متعددة الأسطر لسهولة الإدخال
       keyboardType: TextInputType.multiline,
-      style: const TextStyle(color: Colors.black, fontSize: 12),
+      style: TextStyle(color: AppColors.text(context), fontSize: 12),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Colors.black45),
+        hintStyle: TextStyle(color: AppColors.secondaryText(context)),
         isDense: true,
         border: InputBorder.none,
         // تأكد من ضبط الحواف الداخلية ليتنفس النص عند تعدد الأسطر
@@ -190,10 +209,16 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.darkBg,
+      backgroundColor: AppColors.background(context),
       appBar: AppBar(
-        title: Text("Dozza X - Services Roadmap Admin", style: GoogleFonts.lexend(fontWeight: FontWeight.bold)),
-        backgroundColor: AppColors.lightTextSecondary,
+        title: Text(
+          "Dozza X - Services Roadmap Admin",
+          style: GoogleFonts.lexend(
+            fontWeight: FontWeight.bold,
+            color: AppColors.text(context),
+          ),
+        ),
+        backgroundColor: AppColors.surface(context),
         elevation: 0,
         actions: [
           IconButton(
@@ -208,7 +233,14 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
         label: Text("إضافة خدمة جديدة", style: GoogleFonts.lexend(fontWeight: FontWeight.bold)),
         onPressed: () => _showFeatureDialog(),
       ),
-      body: _isLoading ? Center(child: CircularProgressIndicator(color: AppColors.primary)) : _buildContent(),
+      body: Container(
+        decoration: BoxDecoration(gradient: AppColors.pageGradient(context)),
+        child: _isLoading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              )
+            : _buildContent(),
+      ),
     );
   }
 
@@ -223,9 +255,13 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
   Widget _buildResponsiveTable() {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.darkSurface,
+        color: AppColors.surface(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppColors.darkBorder
+              : AppColors.lightBorder,
+        ),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
@@ -250,9 +286,28 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
                 .map(
                   (f) => DataRow(
                     cells: [
-                      DataCell(Text(f.featureName, style: TextStyle(color: Colors.white))),
-                      DataCell(Text("\$${f.price}", style: TextStyle(color: Colors.greenAccent))),
-                      DataCell(Text("${f.roadmaps.length} مراحل")),
+                      DataCell(
+                        Text(
+                          f.featureName,
+                          style: TextStyle(color: AppColors.text(context)),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          "\$${f.price}",
+                          style: TextStyle(
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Colors.greenAccent
+                                : Colors.green.shade800,
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          "${f.roadmaps.length} مراحل",
+                          style: TextStyle(color: AppColors.secondaryText(context)),
+                        ),
+                      ),
                       DataCell(
                         Row(
                           children: [
@@ -283,7 +338,7 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
       width: 250,
       padding: EdgeInsets.all(25),
       decoration: BoxDecoration(
-        color: AppColors.darkSurface,
+        color: AppColors.surface(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withOpacity(0.2)),
       ),
@@ -294,10 +349,17 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: TextStyle(color: Colors.white54, fontSize: 12)),
+              Text(
+                title,
+                style: TextStyle(color: AppColors.secondaryText(context), fontSize: 12),
+              ),
               Text(
                 val,
-                style: GoogleFonts.lexend(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                style: GoogleFonts.lexend(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.text(context),
+                ),
               ),
             ],
           ),
@@ -310,13 +372,15 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
     return TextField(
       controller: ctrl,
       keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      style: TextStyle(color: Colors.white),
+      style: TextStyle(color: AppColors.text(context)),
       decoration: InputDecoration(
         prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
         labelText: label,
-        labelStyle: TextStyle(color: Colors.white38),
+        labelStyle: TextStyle(color: AppColors.secondaryText(context)),
         filled: true,
-        fillColor: Colors.black26,
+        fillColor: Theme.of(context).brightness == Brightness.dark
+            ? AppColors.darkBg
+            : AppColors.lightSecondary,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       ),
     );
@@ -326,13 +390,19 @@ class _servicesAdminDashboardPageState extends State<servicesAdminDashboardPage>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.darkSurface,
-        title: Text("حذف الميزة؟"),
-        content: Text("هل أنت متأكد من حذف ${f.featureName}؟"),
+        backgroundColor: AppColors.surface(context),
+        title: Text("حذف الميزة؟", style: TextStyle(color: AppColors.text(context))),
+        content: Text(
+          "هل أنت متأكد من حذف ${f.featureName}؟",
+          style: TextStyle(color: AppColors.secondaryText(context)),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text("إلغاء", style: TextStyle(color: Colors.white60)),
+            child: Text(
+              "إلغاء",
+              style: TextStyle(color: AppColors.secondaryText(context)),
+            ),
           ),
           TextButton(
             onPressed: () async {

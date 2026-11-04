@@ -1,0 +1,2 @@
+[functions.community-account-control]
+verify_jwt = true

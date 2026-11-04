@@ -2,6 +2,7 @@ import 'package:dozzax/models/auth/authController.dart';
 import 'package:dozzax/models/auth/authentcation.dart';
 import 'package:dozzax/models/auth/saved_login_middleware.dart';
 import 'package:dozzax/l10n/string_extensions.dart';
+import 'package:dozzax/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 import 'package:provider/provider.dart';
@@ -35,13 +36,20 @@ class _LoginState extends State<Login> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.blueGrey.shade50, Colors.white]),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? [AppColors.darkBg, AppColors.darkSurface]
+                : [AppColors.lightBg, AppColors.lightSurface],
+          ),
         ),
         child: SingleChildScrollView(
           child: Container(
@@ -54,7 +62,7 @@ class _LoginState extends State<Login> {
                   children: [
                     Text(
                       'Dozzax'.tr(context),
-                      style: TextStyle(color: Colors.blueGrey.shade800, fontSize: 50, letterSpacing: 10, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: AppColors.text(context), fontSize: 50, letterSpacing: 10, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 10),
                     Container(
@@ -70,7 +78,7 @@ class _LoginState extends State<Login> {
                     margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                     padding: const EdgeInsets.all(32),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.surface(context),
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [BoxShadow(color: Colors.black.withAlpha((0.05 * 255).round()), blurRadius: 20, offset: const Offset(0, 10))],
                     ),
@@ -88,11 +96,11 @@ class _LoginState extends State<Login> {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.verified_user_outlined, size: 34, color: Colors.green),
+                                  const Icon(Icons.verified_user_outlined, size: 34, color: AppColors.primary),
                                   const SizedBox(width: 15),
                                   Text(
                                     'Login'.tr(context),
-                                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.black87),
+                                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.text(context)),
                                   ),
                                 ],
                               ),
@@ -142,7 +150,7 @@ class _LoginState extends State<Login> {
                                     ? const Center(child: CircularProgressIndicator())
                                     : ElevatedButton(
                                         onPressed: () => authController.login(context),
-                                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16), shape: _roundedRectanglePlatform(), elevation: 2),
+                                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16), shape: _roundedRectanglePlatform(), elevation: 2),
                                         child: Text('Login'.tr(context), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                                       ),
                               ),
@@ -150,12 +158,12 @@ class _LoginState extends State<Login> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text('Create Account'.tr(context), style: TextStyle(color: Colors.grey.shade600)),
+                                  Text('Create Account'.tr(context), style: TextStyle(color: AppColors.secondaryText(context))),
                                   TextButton(
                                     onPressed: () => Navigator.of(context).pushReplacementNamed('/signup'),
                                     child: Text(
                                       'Sign up'.tr(context),
-                                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green),
+                                      style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
                                     ),
                                   ),
                                 ],
@@ -173,7 +181,7 @@ class _LoginState extends State<Login> {
                     onPressed: () => launchUrl(Uri.parse('https://dozzax.com')),
                     child: Text(
                       'from_dozza_x'.tr(context),
-                      style: TextStyle(color: Colors.blueGrey.shade400, fontSize: 14, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: AppColors.secondaryText(context), fontSize: 14, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -189,20 +197,24 @@ class _LoginState extends State<Login> {
     if (authController.savedAccounts.isEmpty) {
       return const SizedBox.shrink();
     }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'بيانات دخول محفوظة',
-            style: TextStyle(fontWeight: FontWeight.w700, color: Colors.black87),
+          Text(
+            'بيانات دخول محفوظة'.tr(context),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppColors.text(context),
+            ),
           ),
           const SizedBox(height: 8),
           ListView.separated(
@@ -213,19 +225,19 @@ class _LoginState extends State<Login> {
             itemBuilder: (context, index) {
               final account = authController.savedAccounts[index];
               return Material(
-                color: Colors.white,
+                color: AppColors.surface(context),
                 borderRadius: BorderRadius.circular(10),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(10),
                   onTap: () => authController.loginWithSavedAccount(context, account),
                   child: ListTile(
                     dense: true,
-                    leading: const Icon(Icons.account_circle_outlined, color: Colors.green),
+                    leading: const Icon(Icons.account_circle_outlined, color: AppColors.primary),
                     title: Text(account.email, style: const TextStyle(fontSize: 13)),
-                    subtitle: const Text('انقر لتسجيل الدخول', style: TextStyle(fontSize: 11)),
+                    subtitle: Text('انقر لتسجيل الدخول'.tr(context), style: const TextStyle(fontSize: 11)),
                     trailing: IconButton(
                       icon: const Icon(Icons.close, color: Colors.red),
-                      tooltip: 'حذف بيانات الدخول المحفوظة',
+                      tooltip: 'حذف بيانات الدخول المحفوظة'.tr(context),
                       onPressed: () => authController.removeSavedAccount(account.email),
                     ),
                   ),
@@ -239,27 +251,28 @@ class _LoginState extends State<Login> {
   }
 
   Widget _buildTextField({required TextEditingController controller, required String label, required IconData icon, bool isPassword = false, bool obscureText = false, VoidCallback? togglePassword, TextInputType? keyboardType, String? Function(String?)? validator}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return TextFormField(
       controller: controller,
       obscureText: isPassword ? !obscureText : false,
       keyboardType: keyboardType,
       validator: validator,
-      style: const TextStyle(color: Colors.black87),
+      style: TextStyle(color: AppColors.text(context)),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, color: Colors.green.shade700),
+        prefixIcon: Icon(icon, color: AppColors.primary),
         suffixIcon: isPassword ? IconButton(icon: Icon(obscureText ? Icons.visibility : Icons.visibility_off), onPressed: togglePassword) : null,
         filled: true,
-        fillColor: Colors.grey.shade50,
+        fillColor: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
         ),
 
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: Colors.green, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
       ),
     );
@@ -271,7 +284,10 @@ class _LoginState extends State<Login> {
         Image.asset('images/nointernet.png', height: 200),
         const SizedBox(height: 20),
         Builder(
-          builder: (context) => Text('no_internet_connection'.tr(context), style: const TextStyle(fontWeight: FontWeight.bold)),
+        builder: (context) => Text(
+          'no_internet_connection'.tr(context),
+          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.text(context)),
+        ),
         ),
       ],
     );

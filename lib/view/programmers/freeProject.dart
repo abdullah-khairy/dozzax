@@ -1,10 +1,10 @@
 import 'package:dozzax/constructor/ProgrammerConstractor.dart';
 import 'package:dozzax/constructor/requestConstructor.dart';
 import 'package:dozzax/constructor/servicesConstractor.dart';
+import 'package:dozzax/l10n/string_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dozzax/theme/app_colors.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class FreeProject extends StatefulWidget {
   const FreeProject({Key? key, required this.profile}) : super(key: key);
@@ -38,7 +38,7 @@ class _FreeProjectState extends State<FreeProject> {
         // print(_requests.map((r) => r.baseToJson()).toList()); // طباعة بيانات الطلبات للتأكد من جلبها بشكل صحيح
       });
     } catch (e) {
-      _showSnackBar("خطأ في جلب الطلبات: $e", isError: true);
+      _showSnackBar("${'خطأ في جلب الطلبات:'.tr(context)} $e", isError: true);
       setState(() => _isLoading = false);
     }
   }
@@ -60,9 +60,18 @@ class _FreeProjectState extends State<FreeProject> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.inbox, size: 80, color: Colors.white10),
+          Icon(
+            Icons.inbox,
+            size: 80,
+            color: AppColors.primary.withOpacity(0.35),
+          ),
           const SizedBox(height: 20),
-          Text("لا توجد طلبات متوافقة مع خبراتك حالياً", style: GoogleFonts.lexend(color: Colors.white38)),
+          Text(
+            "لا توجد طلبات متوافقة مع خبراتك حالياً".tr(context),
+            style: GoogleFonts.lexend(
+              color: AppColors.secondaryText(context),
+            ),
+          ),
         ],
       ),
     );
@@ -74,8 +83,8 @@ class _FreeProjectState extends State<FreeProject> {
     return Column(
       children: [
         Text(
-          "الطلبات المتوافقة مع خبراتك (${allServices.length} خدمة/ميزة)",
-          style: GoogleFonts.lexend(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+          "${'الطلبات المتوافقة مع خبراتك'.tr(context)} (${allServices.length} ${'خدمة/ميزة'.tr(context)})",
+          style: GoogleFonts.lexend(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.text(context)),
         ),
         const SizedBox(height: 10),
 
@@ -93,9 +102,11 @@ class _FreeProjectState extends State<FreeProject> {
     return Container(
       margin: const EdgeInsets.only(top: 20),
       decoration: BoxDecoration(
-        color: AppColors.darkSurface,
+        color: AppColors.surface(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(
+          color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
+        ),
       ),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.all(15),
@@ -105,25 +116,41 @@ class _FreeProjectState extends State<FreeProject> {
         ),
         title: Text(
           req.name,
-          style: GoogleFonts.lexend(fontWeight: FontWeight.bold, color: Colors.white),
+          style: GoogleFonts.lexend(
+            fontWeight: FontWeight.bold,
+            color: AppColors.text(context),
+          ),
         ),
-        subtitle: Text("${req.projectType} • ${req.date.toString().substring(0, 10)}", style: const TextStyle(color: Colors.white38, fontSize: 12)),
-        trailing: const Icon(Icons.arrow_drop_down, color: Colors.white24),
+        subtitle: Text(
+          "${req.projectType} • ${req.date.toString().substring(0, 10)}",
+          style: TextStyle(
+            color: AppColors.secondaryText(context),
+            fontSize: 12,
+          ),
+        ),
+        trailing: Icon(
+          Icons.arrow_drop_down,
+          color: AppColors.secondaryText(context),
+        ),
         children: [
           Padding(
             padding: const EdgeInsets.all(20.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildInfoRow(Icons.description, "تفاصيل المشروع:", req.details),
+                _buildInfoRow(
+                  Icons.description,
+                  "تفاصيل المشروع:".tr(context),
+                  req.details,
+                ),
                 const SizedBox(height: 25),
                 Text(
-                  "الميزات التقنية المطلوبة:",
+                  "الميزات التقنية المطلوبة:".tr(context),
                   style: GoogleFonts.lexend(fontSize: 14, color: AppColors.primary, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 25),
                 _buildServicesGrid(req),
-                const Divider(color: Colors.white10, height: 40),
+                Divider(color: Theme.of(context).dividerColor, height: 40),
                 _buildServesButtons(req),
               ],
             ),
@@ -186,7 +213,7 @@ class _FreeProjectState extends State<FreeProject> {
                       features: [
                         req.features.firstWhere(
                           (f) => allServices.contains(f.id),
-                          orElse: () => ServicesConstractors(featureName: "غير محدد", price: 0, idProgrammer: widget.profile.id!),
+                          orElse: () => ServicesConstractors(featureName: "غير محدد".tr(context), price: 0, idProgrammer: widget.profile.id!),
                         ),
                       ],
                       notsMemper: [],
@@ -196,7 +223,7 @@ class _FreeProjectState extends State<FreeProject> {
                 req.save(); // حفظ التغييرات في الطلب
                 widget.profile.save(); // حفظ التغييرات في البروفايل
               });
-              _showSnackBar("تم الموافقة على المشروع بنجاح");
+              _showSnackBar("تم الموافقة على المشروع بنجاح".tr(context));
             },
             icon: const Icon(Icons.link, color: Colors.white),
             label: const Text("Senior", style: TextStyle(fontSize: 12, color: Colors.white)),
@@ -218,7 +245,7 @@ class _FreeProjectState extends State<FreeProject> {
                       features: [
                         req.features.firstWhere(
                           (f) => allServices.contains(f.id),
-                          orElse: () => ServicesConstractors(featureName: "غير محدد", price: 0, idProgrammer: widget.profile.id!),
+                          orElse: () => ServicesConstractors(featureName: "غير محدد".tr(context), price: 0, idProgrammer: widget.profile.id!),
                         ),
                       ],
                       notsMemper: [],
@@ -228,7 +255,7 @@ class _FreeProjectState extends State<FreeProject> {
                 req.save(); // حفظ التغييرات في الطلب
                 widget.profile.save(); // حفظ التغييرات في البروفايل
               });
-              _showSnackBar("تم الموافقة على المشروع بنجاح");
+              _showSnackBar("تم الموافقة على المشروع بنجاح".tr(context));
             },
             icon: const Icon(Icons.check_circle_outline, color: Colors.white),
             label: const Text("tester", style: TextStyle(fontSize: 12, color: Colors.white)),
@@ -238,7 +265,7 @@ class _FreeProjectState extends State<FreeProject> {
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
             onPressed: () => _agreeToProject(req),
             icon: const Icon(Icons.check_circle_outline, color: Colors.white),
-            label: const Text("الموافقة", style: TextStyle(fontSize: 12, color: Colors.white)),
+            label: Text("الموافقة".tr(context), style: const TextStyle(fontSize: 12, color: Colors.white)),
           ),
       ],
     );
@@ -253,13 +280,7 @@ class _FreeProjectState extends State<FreeProject> {
       req.save(); // حفظ التغييرات في الطلب
       widget.profile.upsertForUser(); // حفظ التغييرات في البروفايل
     });
-    _showSnackBar("تم الموافقة على المشروع بنجاح");
-  }
-
-  void _launchWhatsApp(String url) async {
-    if (await canLaunchUrl(Uri.parse(url))) {
-      await launchUrl(Uri.parse(url));
-    }
+    _showSnackBar("تم الموافقة على المشروع بنجاح".tr(context));
   }
 
   Widget _buildInfoRow(IconData icon, String label, String value) {
@@ -270,11 +291,17 @@ class _FreeProjectState extends State<FreeProject> {
         const SizedBox(width: 10),
         Text(
           label,
-          style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: AppColors.secondaryText(context),
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(value, style: const TextStyle(color: Colors.white70)),
+          child: Text(
+            value,
+            style: TextStyle(color: AppColors.secondaryText(context)),
+          ),
         ),
       ],
     );

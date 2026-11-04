@@ -43,33 +43,45 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.darkBg,
+      backgroundColor: AppColors.background(context),
       appBar: AppBar(
-        title: Text("إدارة طلبات العملاء", style: GoogleFonts.lexend().copyWith(color: Colors.white)),
-        backgroundColor: AppColors.lightTextSecondary,
+        title: Text(
+          "إدارة طلبات العملاء",
+          style: GoogleFonts.lexend(
+            color: AppColors.text(context),
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: AppColors.surface(context),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: const Icon(Icons.refresh, color: AppColors.primary),
             onPressed: _fetchRequests,
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
-          : _requests.isEmpty
-          ? _buildEmptyState()
-          : _buildRequestsList(),
+      body: Container(
+        decoration: BoxDecoration(gradient: AppColors.pageGradient(context)),
+        child: _isLoading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              )
+            : _requests.isEmpty
+                ? _buildEmptyState()
+                : _buildRequestsList(),
+      ),
     );
   }
 
   Widget _buildEmptyState() {
+    final textColor = AppColors.secondaryText(context);
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.inbox, size: 80, color: Colors.white10),
+          Icon(Icons.inbox, size: 80, color: AppColors.primary.withOpacity(0.35)),
           const SizedBox(height: 20),
-          Text("لا توجد طلبات جديدة حالياً", style: GoogleFonts.lexend(color: Colors.white38)),
+          Text("لا توجد طلبات جديدة حالياً", style: GoogleFonts.lexend(color: textColor)),
         ],
       ),
     );
@@ -87,25 +99,56 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
   }
 
   Widget _buildRequestCard(RequestConstructor req) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        color: AppColors.darkSurface,
+        color: req.activate
+            ? (isDark
+                ? AppColors.primaryDark
+                : const Color(0xFFE8E6FF))
+            : (isDark ? AppColors.darkSurface : AppColors.lightSurface),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(
+          color: req.activate
+              ? AppColors.primary.withOpacity(0.55)
+              : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withOpacity(isDark ? 0.08 : 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.all(15),
         leading: CircleAvatar(
           backgroundColor: AppColors.primary.withOpacity(0.1),
-          child: Text(req.name.isNotEmpty ? req.name[0].toUpperCase() : "?", style: const TextStyle(color: AppColors.primary)),
+          child: Text(
+            req.name.isNotEmpty ? req.name[0].toUpperCase() : "?",
+            style: const TextStyle(color: AppColors.primary),
+          ),
         ),
         title: Text(
           req.name,
-          style: GoogleFonts.lexend(fontWeight: FontWeight.bold, color: Colors.white),
+          style: GoogleFonts.lexend(
+            fontWeight: FontWeight.bold,
+            color: AppColors.text(context),
+          ),
         ),
-        subtitle: Text("${req.projectType} • ${req.date.toString().substring(0, 10)}", style: const TextStyle(color: Colors.white38, fontSize: 12)),
-        trailing: const Icon(Icons.arrow_drop_down, color: Colors.white24),
+        subtitle: Text(
+          "${req.projectType} • ${req.date.toString().substring(0, 10)}",
+          style: TextStyle(
+            color: AppColors.secondaryText(context),
+            fontSize: 12,
+          ),
+        ),
+        trailing: Icon(
+          Icons.arrow_drop_down,
+          color: AppColors.secondaryText(context),
+        ),
         children: [
           Padding(
             padding: const EdgeInsets.all(20.0),
@@ -128,21 +171,32 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
                 ),
                 const SizedBox(height: 10),
                 _buildFeaturesChip(req),
-                const Divider(color: Colors.white10, height: 40),
+                Divider(
+                  color: Theme.of(context).dividerColor,
+                  height: 40,
+                ),
                 Wrap(
                   spacing: 8,
                   alignment: WrapAlignment.end,
                   children: [
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: req.activate ? Colors.green : Colors.white),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: req.activate
+                            ? Colors.green.shade700
+                            : AppColors.primary,
+                        foregroundColor: Colors.white,
+                      ),
                       onPressed: () async {
                         req.activate = !req.activate; // عكس حالة الموافقة
                         await req.save();
                         await _fetchRequests(); // إعادة جلب البيانات لتحديث الواجهة
                         setState(() {});
                       },
-                      icon: Icon(Icons.chat, color: req.activate ? Colors.white : Colors.black),
-                      label: Text(req.activate ? "تم التأكيد" : "تاكيد", style: TextStyle(fontSize: 12, color: req.activate ? Colors.white : Colors.black)),
+                      icon: const Icon(Icons.chat, color: Colors.white),
+                      label: Text(
+                        req.activate ? "تم التأكيد" : "تاكيد",
+                        style: const TextStyle(fontSize: 12, color: Colors.white),
+                      ),
                     ),
                     TextButton.icon(
                       onPressed: () => _confirmDelete(req),
@@ -180,6 +234,7 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
     bool isLink = false,
     VoidCallback? onTap, // إضافة هذا البراميتر
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       // استخدام InkWell لإعطاء تأثير عند الضغط
       onTap: isLink ? onTap : null,
@@ -190,14 +245,19 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
           const SizedBox(width: 10),
           Text(
             label,
-            style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: AppColors.secondaryText(context),
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               value,
               style: TextStyle(
-                color: isLink ? Colors.blueAccent : Colors.white70,
+                color: isLink
+                    ? (isDark ? Colors.lightBlueAccent : Colors.blue.shade800)
+                    : AppColors.text(context),
                 decoration: isLink ? TextDecoration.underline : null, // إضافة خط تحت الرابط
               ),
             ),
@@ -215,7 +275,13 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
   }
 
   Widget _buildFeaturesChip(RequestConstructor req) {
-    if (req.features.isEmpty) return const Text("لم يتم اختيار ميزات إضافية", style: TextStyle(color: Colors.white24, fontSize: 12));
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (req.features.isEmpty) {
+      return Text(
+        "لم يتم اختيار ميزات إضافية",
+        style: TextStyle(color: AppColors.secondaryText(context), fontSize: 12),
+      );
+    }
 
     return Wrap(
       spacing: 10,
@@ -225,11 +291,17 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
             (f) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.05),
+                color: AppColors.primary.withOpacity(isDark ? 0.12 : 0.07),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: AppColors.primary.withOpacity(0.2)),
               ),
-              child: Text("${f.featureName} (\$${f.price})", style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              child: Text(
+                "${f.featureName} (\$${f.price})",
+                style: TextStyle(
+                  color: AppColors.text(context),
+                  fontSize: 11,
+                ),
+              ),
             ),
           )
           .toList(),
@@ -248,9 +320,12 @@ class _ClientRequestsAdminPageState extends State<ClientRequestsAdminPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.darkSurface,
-        title: const Text("حذف الطلب؟"),
-        content: const Text("سيتم حذف بيانات الطلب نهائياً من قاعدة البيانات."),
+        backgroundColor: AppColors.surface(context),
+        title: Text("حذف الطلب؟", style: TextStyle(color: AppColors.text(context))),
+        content: Text(
+          "سيتم حذف بيانات الطلب نهائياً من قاعدة البيانات.",
+          style: TextStyle(color: AppColors.secondaryText(context)),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text("إلغاء")),
           TextButton(

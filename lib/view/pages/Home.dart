@@ -9,6 +9,7 @@ import 'package:dozzax/view/pages/PortfolioPage.dart';
 import 'package:dozzax/theme/app_colors.dart';
 import 'package:dozzax/widgets/custom_app_bar.dart';
 import 'package:dozzax/l10n/app_localizations.dart';
+import 'package:dozzax/l10n/string_extensions.dart';
 
 class HomePage extends StatefulWidget {
   @override
@@ -71,7 +72,10 @@ class _HomePageState extends State<HomePage> {
             // قسم الهيرو مع تمرير دوال النقر
             HeroSection(onLaunchTap: () => _scrollToSection(_contactKey), onExploreTap: () => _scrollToSection(_portfolioKey)),
 
-            PlatformSection(), // استعراض المنصات
+            CommunitySectionPreview(), // قسم مشاركة البرامج بالنقاط
+            // ربط مفتاح المعرض
+            PortfolioPage(key: _portfolioKey),
+            SizedBox(height: 50),
 
             FeaturesHighlight(), // مميزات الوكالة
             // ربط مفتاح التواصل
@@ -79,10 +83,10 @@ class _HomePageState extends State<HomePage> {
 
             MyRequestsSection(), // طلباتي
             StatsSection(), // الإحصائيات
-            // ربط مفتاح المعرض
-            PortfolioPage(key: _portfolioKey),
+            PlatformSection(), // استعراض المنصات
             TeamSection(teamMembers: programmers, profile: profile), // سيتم جلب الأعضاء لاحقًا
             SizedBox(height: 50),
+
             MainFooter(),
           ],
         ),
@@ -349,6 +353,119 @@ class StatsSection extends StatelessWidget {
         Text(
           label,
           style: GoogleFonts.lexend(fontSize: 16, color: Colors.white.withOpacity(0.8), fontWeight: FontWeight.w500),
+        ),
+      ],
+    );
+  }
+}
+
+// --- قسم معاينة مشاركة البرامج بالنقاط ---
+class CommunitySectionPreview extends StatelessWidget {
+  const CommunitySectionPreview({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+      padding: EdgeInsets.symmetric(vertical: 60, horizontal: isMobile ? 25 : 60),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        borderRadius: BorderRadius.circular(40),
+        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+        boxShadow: [BoxShadow(color: AppColors.primary.withOpacity(0.06), blurRadius: 40, offset: const Offset(0, 10))],
+      ),
+      child: Column(
+        children: [
+          // شارة القسم
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.primary.withOpacity(0.35)),
+            ),
+            child: Text(
+              '🤝 مجتمع المشاركة بالنقاط'.tr(context),
+              style: GoogleFonts.lexend(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1),
+            ),
+          ),
+          const SizedBox(height: 25),
+
+          // العنوان
+          ShaderMask(
+            shaderCallback: (bounds) => const LinearGradient(colors: [Color.fromARGB(255, 190, 203, 239), AppColors.primary]).createShader(bounds),
+            child: Text(
+              'شارك برنامجك\nواكسب الجمايل '.tr(context),
+              textAlign: TextAlign.center,
+              style: GoogleFonts.lexend(fontSize: isMobile ? 30 : 42, fontWeight: FontWeight.w900, color: Colors.white, height: 1.2),
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          Text(
+            'أضف برنامجك وشاركه مع المجتمع\nاحصل على تقييمات حقيقية من خلال نظام الجمايل'.tr(context),
+            textAlign: TextAlign.center,
+            style: GoogleFonts.lexend(fontSize: isMobile ? 14 : 16, color: isDark ? Colors.white60 : AppColors.lightTextSecondary, height: 1.6),
+          ),
+          const SizedBox(height: 35),
+
+          // مميزات القسم
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 30,
+            runSpacing: 20,
+            children: [
+              _featureChip(Icons.people_alt, '15 مستخدم لبدء مرحلة الاختبار'.tr(context)),
+              _featureChip(Icons.security, 'نظام حجز جميلات آمن '.tr(context)),
+              _featureChip(Icons.calendar_today, '15 يوماً متواصلة للمواظبة'.tr(context)),
+              _featureChip(Icons.shop_rounded, 'روابط تجربة وGoogle Play'.tr(context)),
+            ],
+          ),
+          const SizedBox(height: 40),
+
+          // زر الانتقال للقسم
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () => Navigator.pushNamed(context, '/community'),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 18),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [BoxShadow(color: AppColors.primary.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 8))],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.rocket_launch, color: Colors.white, size: 20),
+                    const SizedBox(width: 12),
+                    Text(
+                      'اكتشف القسم المجتمعي'.tr(context),
+                      style: GoogleFonts.lexend(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _featureChip(IconData icon, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: AppColors.primary, size: 18),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: GoogleFonts.lexend(color: const Color(0xFFB0B8CC), fontSize: 13, fontWeight: FontWeight.w500),
         ),
       ],
     );

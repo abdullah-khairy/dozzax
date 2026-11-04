@@ -28,6 +28,7 @@ class AppLocalizations {
   String get requests => _getString('requests', 'إدارة الطلبات');
   String get services => _getString('services', 'خدماتنا التقنية');
   String get portfolio => _getString('portfolio', 'سابقة الأعمال');
+  String get contactUs => _getString('contactUs', 'تواصل معنا');
   String get dozzax => _getString('dozzax', 'DOZZA X');
   String get lightMode => _getString('lightMode', 'الوضع المضيء');
   String get darkMode => _getString('darkMode', 'الوضع الليلي');
@@ -171,6 +172,18 @@ class AppLocalizations {
   String get fromDozzaX => _getString('fromDozzaX', 'من دوزا إكس');
   String get noInternetConnection => _getString('noInternetConnection', 'لا يوجد اتصال بالإنترنت');
   String get checkInternetConnection => _getString('checkInternetConnection', 'يرجى التحقق من اتصال الإنترنت');
+  String get chatSignInRequired => _getString('chatSignInRequired', 'سجّل الدخول لبدء محادثة خاصة مع فريقنا.');
+  String get chatLoadError => _getString('chatLoadError', 'تعذر تحميل المحادثة');
+  String get chatSendError => _getString('chatSendError', 'تعذر إرسال الرسالة');
+  String get chatNoConversations => _getString('chatNoConversations', 'لا توجد محادثات حتى الآن.');
+  String get chatSelectConversation => _getString('chatSelectConversation', 'اختر محادثة لعرض الرسائل.');
+  String get chatStartConversation => _getString('chatStartConversation', 'ابدأ المحادثة بإرسال رسالتك.');
+  String get chatMessageHint => _getString('chatMessageHint', 'اكتب رسالتك...');
+  String get sendMessage => _getString('sendMessage', 'إرسال الرسالة');
+  String get refresh => _getString('refresh', 'تحديث');
+  String get retry => _getString('retry', 'إعادة المحاولة');
+  String get customer => _getString('customer', 'العميل');
+  String get you => _getString('you', 'أنت');
 
   String _getString(String key, String defaultValue) {
     if (locale.languageCode == 'ar') {
@@ -182,6 +195,7 @@ class AppLocalizations {
       'requests': 'Requests',
       'services': 'Services',
       'portfolio': 'Portfolio',
+      'contactUs': 'Contact Us',
       'dozzax': 'DOZZAX',
       'lightMode': 'Light Mode',
       'darkMode': 'Dark Mode',
@@ -309,6 +323,18 @@ class AppLocalizations {
       'fromDozzaX': 'From Dozza X',
       'noInternetConnection': 'No Internet Connection',
       'checkInternetConnection': 'Please check your internet connection',
+      'chatSignInRequired': 'Sign in to start a private conversation with our team.',
+      'chatLoadError': 'Could not load the conversation',
+      'chatSendError': 'Could not send the message',
+      'chatNoConversations': 'There are no conversations yet.',
+      'chatSelectConversation': 'Select a conversation to view its messages.',
+      'chatStartConversation': 'Start the conversation by sending a message.',
+      'chatMessageHint': 'Write your message...',
+      'sendMessage': 'Send message',
+      'refresh': 'Refresh',
+      'retry': 'Try again',
+      'customer': 'Customer',
+      'you': 'You',
     };
     return englishTranslations[key] ?? defaultValue;
   }

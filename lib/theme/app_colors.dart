@@ -2,6 +2,29 @@ import 'package:flutter/material.dart';
 
 /// نظام الألوان الشامل للتطبيق
 class AppColors {
+  static Color text(BuildContext context) =>
+      Theme.of(context).colorScheme.onSurface;
+
+  static Color secondaryText(BuildContext context) =>
+      Theme.of(context).colorScheme.onSurfaceVariant;
+
+  static Color surface(BuildContext context) =>
+      Theme.of(context).colorScheme.surface;
+
+  static Color background(BuildContext context) =>
+      Theme.of(context).scaffoldBackgroundColor;
+
+  static Gradient pageGradient(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: isDark
+          ? [const Color(0xFF211D46), darkBg]
+          : [const Color(0xFFF0EFFF), lightBg],
+    );
+  }
+
   // Dark Mode Colors
   static const Color darkBg = Color(0xFF0A0A0A); // أسود فاخر
   static const Color darkSurface = Color(0xFF151515); // رمادي غامق

@@ -3,6 +3,7 @@ import 'package:dozzax/models/PdfService.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dozzax/theme/app_colors.dart';
+import 'package:dozzax/l10n/string_extensions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -44,7 +45,7 @@ class _MyRequestsSectionState extends State<MyRequestsSection> {
       }
 
       // جلب الطلبات المرتبطة برقم الهاتف المحفوظ فقط لضمان الخصوصية
-      final data = RequestConstructor(name: '', phone: '', projectType: '', details: '', teamMembers: []).getColumn('uid', userId);
+      final data = await RequestConstructor(name: '', phone: '', projectType: '', details: '', teamMembers: []).getColumn('uid', userId);
       print(data);
       if (mounted) {
         setState(() {
@@ -87,10 +88,10 @@ class _MyRequestsSectionState extends State<MyRequestsSection> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "تتبع طلباتك السابقة",
-              style: GoogleFonts.lexend(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+              "تتبع طلباتك السابقة".tr(context),
+              style: GoogleFonts.lexend(color: AppColors.text(context), fontSize: 22, fontWeight: FontWeight.bold),
             ),
-            Text("هنا تظهر المشاريع التي أرسلتها لنا في Dozza X", style: GoogleFonts.lexend(color: Colors.white38, fontSize: 13)),
+            Text("هنا تظهر المشاريع التي أرسلتها لنا في Dozza X".tr(context), style: GoogleFonts.lexend(color: AppColors.secondaryText(context), fontSize: 13)),
           ],
         ),
         IconButton(
@@ -114,32 +115,39 @@ class _MyRequestsSectionState extends State<MyRequestsSection> {
   }
 
   Widget _buildUserRequestCard(RequestConstructor req) {
+    final dateLabel = Localizations.localeOf(context).languageCode == 'en'
+        ? 'Date'
+        : 'بتاريخ';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
       decoration: BoxDecoration(
-        color: AppColors.darkSurface,
+        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.primary.withOpacity(0.1)),
       ),
       child: ExpansionTile(
         iconColor: AppColors.primary,
-        collapsedIconColor: Colors.white24,
+        collapsedIconColor: AppColors.secondaryText(context),
         leading: const Icon(Icons.rocket_launch, color: AppColors.primary),
-        title: Text(req.projectType, style: GoogleFonts.lexend(color: Colors.white, fontSize: 15)),
-        subtitle: Text("بتاريخ: ${req.date.toString().substring(0, 10)}", style: const TextStyle(color: Colors.white38, fontSize: 11)),
+        title: Text(req.projectType, style: GoogleFonts.lexend(color: AppColors.text(context), fontSize: 15)),
+        subtitle: Text(
+          "$dateLabel: ${req.date.toString().substring(0, 10)}",
+          style: TextStyle(color: AppColors.secondaryText(context), fontSize: 11),
+        ),
         childrenPadding: const EdgeInsets.all(20),
         children: [
-          _infoTile("تفاصيل طلبي:", req.details),
+          _infoTile("تفاصيل طلبي:".tr(context), req.details),
           const SizedBox(height: 15),
           _buildFeaturesSection(req),
-          const Divider(color: Colors.white10, height: 30),
+          Divider(color: Theme.of(context).dividerColor, height: 30),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               TextButton.icon(
                 onPressed: () => _confirmUserDelete(req),
                 icon: const Icon(Icons.delete_forever, color: Colors.redAccent, size: 18),
-                label: const Text("حذف الطلب", style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                label: Text("حذف الطلب".tr(context), style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
@@ -148,7 +156,7 @@ class _MyRequestsSectionState extends State<MyRequestsSection> {
                 ),
                 onPressed: () => PdfService.generateVisualQuotation(req), // توليد PDF مخصص
                 icon: const Icon(Icons.picture_as_pdf, size: 16, color: Colors.white),
-                label: const Text(" تحميل عرض السعرPDF", style: TextStyle(fontSize: 12, color: Colors.white)),
+                label: Text(" تحميل عرض السعرPDF".tr(context), style: const TextStyle(fontSize: 12, color: Colors.white)),
               ),
             ],
           ),
@@ -166,7 +174,7 @@ class _MyRequestsSectionState extends State<MyRequestsSection> {
           style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12),
         ),
         const SizedBox(height: 5),
-        Text(value, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+        Text(value, style: TextStyle(color: AppColors.secondaryText(context), fontSize: 13)),
       ],
     );
   }
@@ -180,8 +188,14 @@ class _MyRequestsSectionState extends State<MyRequestsSection> {
           .map(
             (f) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(8)),
-              child: Text(f.featureName, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                f.featureName,
+                style: TextStyle(color: AppColors.secondaryText(context), fontSize: 10),
+              ),
             ),
           )
           .toList(),
@@ -191,21 +205,24 @@ class _MyRequestsSectionState extends State<MyRequestsSection> {
   void _confirmUserDelete(RequestConstructor req) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.darkSurface,
-        title: Text("حذف الطلب؟", style: GoogleFonts.lexend(color: Colors.white)),
-        content: const Text("هل أنت متأكد؟ سيتم حذف بيانات الطلب نهائياً من سجلاتنا.", style: TextStyle(color: Colors.white70)),
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface(dialogContext),
+        title: Text("حذف الطلب؟".tr(dialogContext), style: GoogleFonts.lexend(color: AppColors.text(dialogContext))),
+        content: Text(
+          "هل أنت متأكد؟ سيتم حذف بيانات الطلب نهائياً من سجلاتنا.".tr(dialogContext),
+          style: TextStyle(color: AppColors.secondaryText(dialogContext)),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("إلغاء")),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text("إلغاء".tr(dialogContext))),
           TextButton(
             onPressed: () async {
               await req.delete(); // حذف الطلب نهائياً
               if (mounted) {
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
                 _loadUserAndFetchRequests();
               }
             },
-            child: const Text("تأكيد الحذف", style: TextStyle(color: Colors.redAccent)),
+            child: Text("تأكيد الحذف".tr(dialogContext), style: const TextStyle(color: Colors.redAccent)),
           ),
         ],
       ),

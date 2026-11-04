@@ -1,10 +1,14 @@
+import 'dart:typed_data';
+
 import 'package:dozzax/constructor/myProjects/ProjectLinksConstractor.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dozzax/theme/app_colors.dart';
 import 'package:dozzax/constructor/myProjects/AmoProductConstractor.dart';
 import 'package:dozzax/constructor/myProjects/PricingPlanConstractor.dart';
 import 'package:dozzax/constructor/myProjects/ProductFeatureConstractor.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProjectsAdminPage extends StatefulWidget {
   const ProjectsAdminPage({Key? key}) : super(key: key);
@@ -14,8 +18,15 @@ class ProjectsAdminPage extends StatefulWidget {
 }
 
 class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
+  static const _assetsBucket = 'project-assets';
+  static const _maxAssetSize = 200 * 1024 * 1024;
+  static const _maxImageSize = 15 * 1024 * 1024;
+  static const _imageExtensions = ['png', 'jpg', 'jpeg', 'webp'];
+  static const _programExtensions = ['apk', 'aab', 'ipa', 'dmg', 'pkg', 'exe', 'msi', 'appx', 'msix', 'zip'];
+
   List<AmoProductConstractor> _projects = [];
   bool _isLoading = true;
+  bool _isSavingOrder = false;
 
   @override
   void initState() {
@@ -41,6 +52,10 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
     final titleCtrl = TextEditingController(text: project?.title ?? "");
     final descCtrl = TextEditingController(text: project?.description ?? "");
     final urlCtrl = TextEditingController(text: project?.imageUrl ?? "");
+    Uint8List? selectedImageBytes;
+    bool isUploadingImage = false;
+    bool isUploadingProgram = false;
+    final uploadedAssetUrls = <String>{};
 
     // --- إعداد حقول روابط المنصات ---
     // نفترض أن AmoProductConstractor يحتوي على حقل links من نوع ProjectLinksConstractor
@@ -60,125 +75,373 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
       context: context,
       barrierDismissible: false,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.darkSurface,
-          title: Text(project == null ? "إضافة نظام جديد" : "تعديل النظام", style: GoogleFonts.lexend(color: Colors.white)),
-          content: SizedBox(
-            width: 1000,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildSectionHeader("1. المعلومات الأساسية"),
-                  _buildField("عنوان النظام (مثل: AMO POS)", titleCtrl),
-                  _buildField("وصف مختصر", descCtrl, isMultiline: true),
-                  _buildField("رابط صورة الغلاف", urlCtrl),
+        builder: (context, setDialogState) {
+          Future<void> pickAndUploadAsset({required TextEditingController controller, required String folder, required bool isImage}) async {
+            try {
+              final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: isImage ? _imageExtensions : _programExtensions);
+              if (files.isEmpty) return;
 
-                  const Divider(color: Colors.white10, height: 50),
+              final file = files.single;
+              final fileSize = await file.length();
+              final maxSize = isImage ? _maxImageSize : _maxAssetSize;
+              if (fileSize == null || fileSize <= 0) {
+                throw StateError('تعذر قراءة حجم الملف المحدد.');
+              }
+              if (fileSize > maxSize) {
+                throw StateError(isImage ? 'الحد الأقصى لحجم الصورة 15 ميجابايت.' : 'الحد الأقصى لحجم ملف البرنامج 200 ميجابايت.');
+              }
+              final bytes = await file.readAsBytes();
+              if (bytes.isEmpty) {
+                throw StateError('تعذر قراءة الملف المحدد.');
+              }
 
-                  // --- القسم الجديد: روابط المنصات ---
-                  _buildSectionHeader("2. روابط المنصات المتاحة (Platform Links)"),
-                  Row(
-                    children: [
-                      Expanded(child: _buildFieldicon("رابط macOS", macCtrl, icon: Icons.apple)),
-                      const SizedBox(width: 15),
-                      Expanded(child: _buildFieldicon("رابط iOS", iosCtrl, icon: Icons.phone_iphone)),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Expanded(child: _buildFieldicon("رابط Tester", androidTesterCtrl, icon: Icons.android)),
-                      const SizedBox(width: 15),
-                      Expanded(child: _buildFieldicon("رابط Android", androidCtrl, icon: Icons.android)),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Expanded(child: _buildFieldicon("رابط Windows", winCtrl, icon: Icons.window)),
-                      const SizedBox(width: 15),
-                      Expanded(child: _buildFieldicon("رابط Web Dashboard", webCtrl, icon: Icons.language)),
-                    ],
-                  ),
+              setDialogState(() {
+                if (isImage) {
+                  isUploadingImage = true;
+                } else {
+                  isUploadingProgram = true;
+                }
+              });
 
-                  const Divider(color: Colors.white10, height: 50),
+              final safeName = file.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+              final objectPath = '$folder/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+              await Supabase.instance.client.storage.from(_assetsBucket).uploadBinary(objectPath, bytes, fileOptions: FileOptions(contentType: _assetContentType(file.extension), upsert: false));
+              final publicUrl = Supabase.instance.client.storage.from(_assetsBucket).getPublicUrl(objectPath);
+              uploadedAssetUrls.add(publicUrl);
 
-                  _buildSectionHeader("3. الميزات التقنية (Product Features)"),
-                  ...tempFeatures.asMap().entries.map((entry) {
-                    int idx = entry.key;
-                    return _buildFeatureEditor(feature: entry.value, onDelete: () => setDialogState(() => tempFeatures.removeAt(idx)));
-                  }).toList(),
-                  _buildAddButton("إضافة ميزة تقنية", () => setDialogState(() => tempFeatures.add(ProductFeatureConstractor(title: '', description: '', iconName: 'rocket_launch')))),
+              setDialogState(() {
+                controller.text = publicUrl;
+                if (isImage) selectedImageBytes = bytes;
+              });
+              _showSnackBar(isImage ? 'تم رفع الصورة بنجاح.' : 'تم رفع ملف البرنامج بنجاح.');
+            } catch (error) {
+              _showSnackBar('تعذر رفع الملف: $error', isError: true);
+            } finally {
+              if (context.mounted) {
+                setDialogState(() {
+                  if (isImage) {
+                    isUploadingImage = false;
+                  } else {
+                    isUploadingProgram = false;
+                  }
+                });
+              }
+            }
+          }
 
-                  const Divider(color: Colors.white10, height: 50),
+          return AlertDialog(
+            backgroundColor: AppColors.surface(context),
+            title: Text(project == null ? "إضافة نظام جديد" : "تعديل النظام", style: GoogleFonts.lexend(color: AppColors.text(context))),
+            content: SizedBox(
+              width: 1000,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildSectionHeader("1. المعلومات الأساسية"),
+                    _buildField("عنوان النظام (مثل: AMO POS)", titleCtrl),
+                    _buildField("وصف مختصر", descCtrl, isMultiline: true),
+                    _buildField("رابط صورة الغلاف", urlCtrl),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: isUploadingImage ? null : () => pickAndUploadAsset(controller: urlCtrl, folder: 'projects/${project?.id ?? 'new'}/images', isImage: true),
+                          icon: isUploadingImage ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.image_outlined),
+                          label: Text(isUploadingImage ? 'جارٍ رفع الصورة...' : 'اختيار صورة ورفعها'),
+                        ),
+                        if (selectedImageBytes != null)
+                          Image.memory(selectedImageBytes!, width: 100, height: 70, fit: BoxFit.cover)
+                        else if (urlCtrl.text.startsWith('https://'))
+                          Image.network(
+                            urlCtrl.text,
+                            width: 100,
+                            height: 70,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Icon(Icons.broken_image, color: AppColors.secondaryText(context)),
+                          ),
+                      ],
+                    ),
 
-                  _buildSectionHeader("4. خطط الأسعار (Pricing Plans)"),
-                  ...tempPlans.asMap().entries.map((entry) {
-                    int idx = entry.key;
-                    return _buildPlanEditor(plan: entry.value, onDelete: () => setDialogState(() => tempPlans.removeAt(idx)), onUpdate: () => setDialogState(() {}));
-                  }).toList(),
-                  _buildAddButton("إضافة خطة سعرية", () => setDialogState(() => tempPlans.add(PricingPlanConstractor(planName: '', price: '0', subtitle: '')))),
-                ],
+                    Divider(color: Theme.of(context).dividerColor, height: 50),
+
+                    // --- القسم الجديد: روابط المنصات ---
+                    _buildSectionHeader("2. روابط المنصات المتاحة (Platform Links)"),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildFieldicon(
+                            "رابط أو ملف macOS",
+                            macCtrl,
+                            icon: Icons.apple,
+                            onUpload: () => pickAndUploadAsset(controller: macCtrl, folder: 'projects/${project?.id ?? 'new'}/programs/macos', isImage: false),
+                            isUploading: isUploadingProgram,
+                          ),
+                        ),
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: _buildFieldicon(
+                            "رابط أو ملف iOS",
+                            iosCtrl,
+                            icon: Icons.phone_iphone,
+                            onUpload: () => pickAndUploadAsset(controller: iosCtrl, folder: 'projects/${project?.id ?? 'new'}/programs/ios', isImage: false),
+                            isUploading: isUploadingProgram,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Expanded(child: _buildFieldicon("رابط Tester", androidTesterCtrl, icon: Icons.android)),
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: _buildFieldicon(
+                            "رابط أو ملف Android",
+                            androidCtrl,
+                            icon: Icons.android,
+                            onUpload: () => pickAndUploadAsset(controller: androidCtrl, folder: 'projects/${project?.id ?? 'new'}/programs/android', isImage: false),
+                            isUploading: isUploadingProgram,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildFieldicon(
+                            "رابط أو ملف Windows",
+                            winCtrl,
+                            icon: Icons.window,
+                            onUpload: () => pickAndUploadAsset(controller: winCtrl, folder: 'projects/${project?.id ?? 'new'}/programs/windows', isImage: false),
+                            isUploading: isUploadingProgram,
+                          ),
+                        ),
+                        const SizedBox(width: 15),
+                        Expanded(child: _buildFieldicon("رابط Web Dashboard", webCtrl, icon: Icons.language)),
+                      ],
+                    ),
+
+                    Divider(color: Theme.of(context).dividerColor, height: 50),
+
+                    _buildSectionHeader("3. الميزات التقنية (Product Features)"),
+                    ...tempFeatures.asMap().entries.map((entry) {
+                      int idx = entry.key;
+                      return _buildFeatureEditor(feature: entry.value, onDelete: () => setDialogState(() => tempFeatures.removeAt(idx)));
+                    }).toList(),
+                    _buildAddButton("إضافة ميزة تقنية", () => setDialogState(() => tempFeatures.add(ProductFeatureConstractor(title: '', description: '', iconName: 'rocket_launch')))),
+
+                    Divider(color: Theme.of(context).dividerColor, height: 50),
+
+                    _buildSectionHeader("4. خطط الأسعار (Pricing Plans)"),
+                    ...tempPlans.asMap().entries.map((entry) {
+                      int idx = entry.key;
+                      return _buildPlanEditor(plan: entry.value, onDelete: () => setDialogState(() => tempPlans.removeAt(idx)), onUpdate: () => setDialogState(() {}));
+                    }).toList(),
+                    _buildAddButton("إضافة خطة سعرية", () => setDialogState(() => tempPlans.add(PricingPlanConstractor(planName: '', price: '0', subtitle: '')))),
+                  ],
+                ),
               ),
             ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text("إلغاء")),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, padding: const EdgeInsets.all(20)),
+            actions: [
+              TextButton(onPressed: isUploadingImage || isUploadingProgram ? null : () => Navigator.pop(context), child: const Text("إلغاء")),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, padding: const EdgeInsets.all(20)),
 
-              onPressed: () async {
-                // تجميع روابط المنصات في الكائن الخاص بها
-                final updatedLinks = ProjectLinksConstractor(
-                  macOS: macCtrl.text.isEmpty ? null : macCtrl.text,
-                  windows: winCtrl.text.isEmpty ? null : winCtrl.text,
-                  iOS: iosCtrl.text.isEmpty ? null : iosCtrl.text,
-                  android: androidCtrl.text.isEmpty ? null : androidCtrl.text,
-                  web: webCtrl.text.isEmpty ? null : webCtrl.text,
-                  tester: androidTesterCtrl.text.isEmpty ? null : androidTesterCtrl.text,
-                );
+                onPressed: isUploadingImage || isUploadingProgram
+                    ? null
+                    : () async {
+                        // تجميع روابط المنصات في الكائن الخاص بها
+                        final updatedLinks = ProjectLinksConstractor(
+                          macOS: macCtrl.text.isEmpty ? null : macCtrl.text,
+                          windows: winCtrl.text.isEmpty ? null : winCtrl.text,
+                          iOS: iosCtrl.text.isEmpty ? null : iosCtrl.text,
+                          android: androidCtrl.text.isEmpty ? null : androidCtrl.text,
+                          web: webCtrl.text.isEmpty ? null : webCtrl.text,
+                          tester: androidTesterCtrl.text.isEmpty ? null : androidTesterCtrl.text,
+                        );
 
-                final result = AmoProductConstractor(
-                  id: project?.id,
-                  title: titleCtrl.text,
-                  description: descCtrl.text,
-                  imageUrl: urlCtrl.text,
-                  features: tempFeatures,
-                  pricingPlans: tempPlans,
-                  projectLinks: updatedLinks, // ربط الروابط بالمشروع
-                );
+                        final result = AmoProductConstractor(
+                          id: project?.id,
+                          title: titleCtrl.text,
+                          description: descCtrl.text,
+                          imageUrl: urlCtrl.text,
+                          displayOrder: project?.displayOrder ?? _nextProjectOrder,
+                          features: tempFeatures,
+                          pricingPlans: tempPlans,
+                          projectLinks: updatedLinks, // ربط الروابط بالمشروع
+                        );
 
-                if (project == null)
-                  await result.insert();
-                else {
-                  result.updated = true;
-                  await result.update();
-                }
-                Navigator.pop(context);
-                _fetchProjects();
-                _showSnackBar("تم حفظ جميع التعديلات بنجاح");
-              },
-              child: Text("حفظ النظام بالكامل", style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
+                        try {
+                          var saved = false;
+                          if (project == null) {
+                            saved = await result.insert();
+                          } else {
+                            result.updated = true;
+                            saved = await result.update();
+                          }
+                          if (!saved) {
+                            throw StateError('لم يتم حفظ بيانات النظام. تحقق من الاتصال والصلاحيات.');
+                          }
+                          final currentAssetUrls = {
+                            urlCtrl.text,
+                            macCtrl.text,
+                            winCtrl.text,
+                            iosCtrl.text,
+                            androidCtrl.text,
+                          };
+                          final previousAssetUrls = {
+                            project?.imageUrl,
+                            links?.macOS,
+                            links?.windows,
+                            links?.iOS,
+                            links?.android,
+                          }.whereType<String>();
+                          final obsoleteAssetUrls = {
+                            ...previousAssetUrls,
+                            ...uploadedAssetUrls,
+                          }..removeAll(currentAssetUrls);
+                          final obsoleteObjectPaths = obsoleteAssetUrls
+                              .map(_projectAssetObjectPath)
+                              .whereType<String>()
+                              .toSet();
+                          if (obsoleteObjectPaths.isNotEmpty) {
+                            try {
+                              await Supabase.instance.client.storage.from(_assetsBucket).remove(obsoleteObjectPaths.toList());
+                            } catch (error) {
+                              if (!context.mounted) return;
+                              Navigator.pop(context);
+                              _fetchProjects();
+                              _showSnackBar('تم حفظ النظام، لكن تعذر حذف الملف القديم: $error', isError: true);
+                              return;
+                            }
+                          }
+                          if (!context.mounted) return;
+                          Navigator.pop(context);
+                          _fetchProjects();
+                          _showSnackBar("تم حفظ جميع التعديلات وحذف الملفات والصور القديمة بنجاح");
+                        } catch (error) {
+                          _showSnackBar('تعذر حفظ النظام: $error', isError: true);
+                        }
+                      },
+                child: Text("حفظ النظام بالكامل", style: const TextStyle(color: Colors.white)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
+  String? _projectAssetObjectPath(String url) {
+    final uri = Uri.tryParse(url);
+    final sampleUrl = Uri.parse(
+      Supabase.instance.client.storage.from(_assetsBucket).getPublicUrl('__asset_path_check__'),
+    );
+    if (uri == null ||
+        !uri.hasAuthority ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.origin != sampleUrl.origin) {
+      return null;
+    }
+
+    final segments = uri.pathSegments;
+    for (var i = 0; i <= segments.length - 5; i++) {
+      if (segments[i] == 'storage' &&
+          segments[i + 1] == 'v1' &&
+          segments[i + 2] == 'object' &&
+          segments[i + 3] == 'public' &&
+          segments[i + 4] == _assetsBucket) {
+        final objectPath = segments.skip(i + 5).join('/');
+        return objectPath.isEmpty ? null : objectPath;
+      }
+    }
+    return null;
+  }
+
+  String _assetContentType(String? extension) {
+    switch (extension?.toLowerCase()) {
+      case 'png':
+        return 'image/png';
+      case 'jpg':
+      case 'jpeg':
+        return 'image/jpeg';
+      case 'webp':
+        return 'image/webp';
+      case 'gif':
+        return 'image/gif';
+      case 'apk':
+        return 'application/vnd.android.package-archive';
+      case 'zip':
+        return 'application/zip';
+      case 'dmg':
+        return 'application/x-apple-diskimage';
+      case 'exe':
+        return 'application/vnd.microsoft.portable-executable';
+      default:
+        return 'application/octet-stream';
+    }
+  }
+
+  int get _nextProjectOrder => _projects.isEmpty
+      ? 0
+      : _projects.map((project) => project.displayOrder).reduce((a, b) => a > b ? a : b) + 1;
+
+  Future<void> _reorderProjects(int oldIndex, int newIndex) async {
+    if (_isSavingOrder || oldIndex == newIndex) return;
+
+    setState(() {
+      final project = _projects.removeAt(oldIndex);
+      _projects.insert(newIndex, project);
+      for (var index = 0; index < _projects.length; index++) {
+        _projects[index].displayOrder = index;
+      }
+      _isSavingOrder = true;
+    });
+
+    try {
+      for (var index = 0; index < _projects.length; index++) {
+        final project = _projects[index];
+        await Supabase.instance.client
+            .from('amo_products')
+            .update({'display_order': index})
+            .eq('id', project.id!);
+      }
+      if (mounted) _showSnackBar('تم حفظ ترتيب المشاريع.');
+    } catch (error) {
+      if (!mounted) return;
+      _showSnackBar('تعذر حفظ ترتيب المشاريع: $error', isError: true);
+      await _fetchProjects();
+    } finally {
+      if (mounted) setState(() => _isSavingOrder = false);
+    }
+  }
+
   // تعديل بسيط على _buildField لدعم الأيقونات
-  Widget _buildFieldicon(String label, TextEditingController ctrl, {bool isMultiline = false, IconData? icon}) => Padding(
+  Widget _buildFieldicon(String label, TextEditingController ctrl, {bool isMultiline = false, IconData? icon, VoidCallback? onUpload, bool isUploading = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 15),
     child: TextField(
       controller: ctrl,
       maxLines: isMultiline ? 3 : 1,
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: AppColors.text(context)),
       decoration: InputDecoration(
         prefixIcon: icon != null ? Icon(icon, color: AppColors.primary, size: 20) : null,
         labelText: label,
-        labelStyle: const TextStyle(color: Colors.white38),
+        labelStyle: TextStyle(color: AppColors.secondaryText(context)),
+        suffixIcon: onUpload == null
+            ? null
+            : IconButton(
+                tooltip: 'رفع ملف البرنامج',
+                onPressed: isUploading ? null : onUpload,
+                icon: isUploading ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.upload_file, color: AppColors.primary),
+              ),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.03),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        fillColor: AppColors.surface(context),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Theme.of(context).brightness == Brightness.dark ? AppColors.darkBorder : AppColors.lightBorder),
+        ),
       ),
     ),
   ); // محرر الميزات التقنية
@@ -187,7 +450,11 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
       padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.03), borderRadius: BorderRadius.circular(15)),
+      decoration: BoxDecoration(
+        color: AppColors.surface(context),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? AppColors.darkBorder : AppColors.lightBorder),
+      ),
       child: Row(
         children: [
           Expanded(
@@ -195,7 +462,7 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
               initialValue: feature.title,
               onChanged: (v) => feature.title = v,
               decoration: _inputDeco("اسم الميزة"),
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: TextStyle(color: AppColors.text(context), fontSize: 13),
             ),
           ),
           const SizedBox(width: 10),
@@ -204,7 +471,7 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
               initialValue: feature.description,
               onChanged: (v) => feature.description = v,
               decoration: _inputDeco("الوصف"),
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: TextStyle(color: AppColors.text(context), fontSize: 13),
             ),
           ),
           const SizedBox(width: 10),
@@ -224,7 +491,7 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
       margin: const EdgeInsets.only(bottom: 15),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: AppColors.surface(context),
         borderRadius: BorderRadius.circular(15),
         border: plan.isFeatured ? Border.all(color: AppColors.primary) : null,
       ),
@@ -238,7 +505,7 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
                   initialValue: plan.planName,
                   onChanged: (v) => plan.planName = v,
                   decoration: _inputDeco("اسم الخطة"),
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: AppColors.text(context)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -247,7 +514,7 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
                   initialValue: plan.price,
                   onChanged: (v) => plan.price = v,
                   decoration: _inputDeco("السعر"),
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: AppColors.text(context)),
                 ),
               ),
               Checkbox(
@@ -269,7 +536,7 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
             initialValue: plan.subtitle,
             onChanged: (v) => plan.subtitle = v,
             decoration: _inputDeco("الوصف الفرعي"),
-            style: const TextStyle(color: Colors.white24, fontSize: 12),
+            style: TextStyle(color: AppColors.secondaryText(context), fontSize: 12),
           ),
 
           const SizedBox(height: 15),
@@ -287,18 +554,18 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
               padding: const EdgeInsets.only(bottom: 8.0),
               child: Row(
                 children: [
-                  const Icon(Icons.check, size: 14, color: Colors.greenAccent),
+                  Icon(Icons.check, size: 14, color: Theme.of(context).brightness == Brightness.dark ? Colors.greenAccent : Colors.green.shade800),
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextFormField(
                       initialValue: entry.value,
                       onChanged: (newVal) => plan.includedFeatures[fIdx] = newVal,
-                      style: const TextStyle(color: Colors.white70, fontSize: 13),
+                      style: TextStyle(color: AppColors.text(context), fontSize: 13),
                       decoration: _inputDeco("مثال: دعم فني 24/7"),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.remove_circle_outline, size: 18, color: Colors.white24),
+                    icon: Icon(Icons.remove_circle_outline, size: 18, color: AppColors.secondaryText(context)),
                     onPressed: () {
                       plan.includedFeatures.removeAt(fIdx);
                       onUpdate(); // تحديث الواجهة لحذف السطر
@@ -316,7 +583,7 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
               onUpdate(); // تحديث الواجهة لإظهار السطر الجديد
             },
             icon: const Icon(Icons.add, size: 16, color: Colors.greenAccent),
-            label: const Text("إضافة ميزة للخطة", style: TextStyle(fontSize: 11, color: Colors.greenAccent)),
+            label: Text("إضافة ميزة للخطة", style: TextStyle(fontSize: 11, color: Theme.of(context).brightness == Brightness.dark ? Colors.greenAccent : Colors.green.shade800)),
           ),
         ],
       ),
@@ -326,9 +593,9 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
   // التصميم العام للحقول
   InputDecoration _inputDeco(String hint) => InputDecoration(
     hintText: hint,
-    hintStyle: const TextStyle(color: Colors.white24, fontSize: 12),
+    hintStyle: TextStyle(color: AppColors.secondaryText(context), fontSize: 12),
     filled: true,
-    fillColor: Colors.black26,
+    fillColor: Theme.of(context).brightness == Brightness.dark ? AppColors.darkBg : AppColors.lightSecondary,
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
     isDense: true,
   );
@@ -346,12 +613,12 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
     child: TextField(
       controller: ctrl,
       maxLines: isMultiline ? 3 : 1,
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: AppColors.text(context)),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Colors.white38),
+        labelStyle: TextStyle(color: AppColors.secondaryText(context)),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.03),
+        fillColor: AppColors.surface(context),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       ),
     ),
@@ -365,51 +632,80 @@ class _ProjectsAdminPageState extends State<ProjectsAdminPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: AppColors.darkBg,
+      backgroundColor: AppColors.background(context),
       appBar: AppBar(
-        title: Text("Dozza X - Master Admin", style: GoogleFonts.lexend()),
-        backgroundColor: AppColors.lightTextSecondary,
-        actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchProjects)],
+        title: Text("Dozza X - Master Admin", style: GoogleFonts.lexend(color: AppColors.text(context))),
+        backgroundColor: AppColors.surface(context),
+        actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _isSavingOrder ? null : _fetchProjects)],
       ),
-      floatingActionButton: FloatingActionButton.extended(backgroundColor: AppColors.primary, onPressed: () => _openFullEditDialog(), icon: const Icon(Icons.add), label: const Text("إضافة نظام جديد")),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              padding: const EdgeInsets.all(25),
-              itemCount: _projects.length,
-              itemBuilder: (context, index) {
-                final p = _projects[index];
-                return Card(
-                  color: AppColors.darkSurface,
-                  margin: const EdgeInsets.only(bottom: 15),
-                  child: ListTile(
-                    leading: Image.network(p.imageUrl, width: 50, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image)),
-                    title: Text(
-                      p.title,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text("${p.features.length} ميزات | ${p.pricingPlans.length} خطط", style: const TextStyle(color: Colors.white38)),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit, color: Colors.blueAccent),
-                          onPressed: () => _openFullEditDialog(project: p),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete, color: Colors.redAccent),
-                          onPressed: () async {
-                            await p.delete();
-                            _fetchProjects();
-                          },
-                        ),
-                      ],
+      floatingActionButton: FloatingActionButton.extended(backgroundColor: AppColors.primary, onPressed: _isSavingOrder ? null : () => _openFullEditDialog(), icon: const Icon(Icons.add), label: const Text("إضافة نظام جديد")),
+      body: Container(
+        decoration: BoxDecoration(gradient: AppColors.pageGradient(context)),
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  if (_isSavingOrder) const LinearProgressIndicator(),
+                  Expanded(
+                    child: ReorderableListView.builder(
+                      buildDefaultDragHandles: false,
+                      padding: const EdgeInsets.all(25),
+                      itemCount: _projects.length,
+                      onReorderItem: _reorderProjects,
+                      itemBuilder: (context, index) {
+                        final p = _projects[index];
+                        return Card(
+                          key: ValueKey(p.id),
+                          color: AppColors.surface(context),
+                          elevation: 3,
+                          shadowColor: AppColors.primary.withOpacity(isDark ? 0.12 : 0.08),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                          ),
+                          margin: const EdgeInsets.only(bottom: 15),
+                          child: ListTile(
+                            leading: Image.network(p.imageUrl, width: 50, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image)),
+                            title: Text(
+                              p.title,
+                              style: TextStyle(color: AppColors.text(context), fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: Text("${p.features.length} ميزات | ${p.pricingPlans.length} خطط", style: TextStyle(color: AppColors.secondaryText(context))),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ReorderableDragStartListener(
+                                  index: index,
+                                  child: const Tooltip(
+                                    message: 'اسحب لتغيير الترتيب',
+                                    child: Icon(Icons.drag_handle, color: Colors.grey),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.edit, color: Colors.blueAccent),
+                                  onPressed: _isSavingOrder ? null : () => _openFullEditDialog(project: p),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete, color: Colors.redAccent),
+                                  onPressed: _isSavingOrder
+                                      ? null
+                                      : () async {
+                                          await p.delete();
+                                          _fetchProjects();
+                                        },
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                );
-              },
-            ),
+                ],
+              ),
+      ),
     );
   }
 

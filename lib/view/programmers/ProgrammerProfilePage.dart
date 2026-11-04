@@ -1,5 +1,6 @@
 import 'package:dozzax/constructor/servicesConstractor.dart';
 import 'package:dozzax/constructor/ProgrammerConstractor.dart';
+import 'package:dozzax/l10n/string_extensions.dart';
 import 'package:dozzax/view/programmers/activProject.dart';
 import 'package:dozzax/view/programmers/freeProject.dart';
 import 'package:flutter/material.dart';
@@ -69,18 +70,22 @@ class _ProgrammerProfilePageState extends State<ProgrammerProfilePage> {
 
       if (mounted) {
         setState(() => isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success ? "تم تحديث البيانات بنجاح" : "فشل التحديث"), backgroundColor: success ? Colors.green : Colors.red));
+        final message = success ? "تم تحديث البيانات بنجاح" : "فشل التحديث";
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message.tr(context)), backgroundColor: success ? Colors.green : Colors.red));
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
+      backgroundColor: AppColors.background(context),
       appBar: AppBar(
-        title: Text("ملفي الشخصي كخبير", style: GoogleFonts.lexend()),
+        backgroundColor: AppColors.surface(context),
+        title: Text(
+          "ملفي الشخصي كخبير".tr(context),
+          style: GoogleFonts.lexend(color: AppColors.text(context)),
+        ),
         actions: [
           if (!isLoading)
             IconButton(
@@ -94,41 +99,39 @@ class _ProgrammerProfilePageState extends State<ProgrammerProfilePage> {
               await _loadInitialData();
               setState(() {});
             },
-            icon: Icon(Icons.restart_alt, color: AppColors.primaryDark),
+            icon: const Icon(Icons.restart_alt, color: AppColors.primary),
           ),
         ],
       ),
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSectionTitle("المعلومات الأساسية"),
-                    _buildTextField("الاسم بالكامل", nameController, Icons.person_outline),
-                    const SizedBox(height: 15),
-                    _buildTextField("رقم الهاتف / واتساب", phoneController, Icons.phone_android_outlined),
-
-                    const SizedBox(height: 30),
-                    _buildSectionTitle("المستوى التقني"),
-                    _buildLevelDropdown(),
-
-                    const SizedBox(height: 30),
-                    _buildSectionTitle("تقنيات وخدمات أتقنها (Experiences)"),
-                    _buildServicesGrid(),
-
-                    const SizedBox(height: 30),
-
-                    //المشاريع المتاحه لقدرات المبرمج الحالي
-                    if (profile.isavailable) FreeProject(profile: profile),
-                    if (!profile.isavailable) ActivProject(profile: profile),
-                  ],
+      body: Container(
+        decoration: BoxDecoration(gradient: AppColors.pageGradient(context)),
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildSectionTitle("المعلومات الأساسية".tr(context)),
+                      _buildTextField("الاسم بالكامل".tr(context), nameController, Icons.person_outline),
+                      const SizedBox(height: 15),
+                      _buildTextField("رقم الهاتف / واتساب".tr(context), phoneController, Icons.phone_android_outlined),
+                      const SizedBox(height: 30),
+                      _buildSectionTitle("المستوى التقني".tr(context)),
+                      _buildLevelDropdown(),
+                      const SizedBox(height: 30),
+                      _buildSectionTitle("تقنيات وخدمات أتقنها (Experiences)".tr(context)),
+                      _buildServicesGrid(),
+                      const SizedBox(height: 30),
+                      if (profile.isavailable) FreeProject(profile: profile),
+                      if (!profile.isavailable) ActivProject(profile: profile),
+                    ],
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 
@@ -136,11 +139,21 @@ class _ProgrammerProfilePageState extends State<ProgrammerProfilePage> {
   Widget _buildTextField(String label, TextEditingController controller, IconData icon) {
     return TextFormField(
       controller: controller,
-      style: GoogleFonts.lexend(),
+      style: GoogleFonts.lexend(color: AppColors.text(context)),
       decoration: InputDecoration(
+        filled: true,
+        fillColor: AppColors.surface(context),
         labelText: label,
+        labelStyle: TextStyle(color: AppColors.secondaryText(context)),
         prefixIcon: Icon(icon, color: AppColors.primary),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.darkBorder
+                : AppColors.lightBorder,
+          ),
+        ),
       ),
     );
   }
@@ -149,11 +162,18 @@ class _ProgrammerProfilePageState extends State<ProgrammerProfilePage> {
   Widget _buildLevelDropdown() {
     return DropdownButtonFormField<String>(
       value: profile.levelExp,
-      decoration: InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: AppColors.surface(context),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
       items: UserRole.values.map((role) {
         return DropdownMenuItem(
           value: role.name,
-          child: Text(role.name.toUpperCase().replaceAll('_', ' '), style: GoogleFonts.lexend()),
+          child: Text(
+            role.name.toUpperCase().replaceAll('_', ' '),
+            style: GoogleFonts.lexend(color: AppColors.text(context)),
+          ),
         );
       }).toList(),
       onChanged: (val) => setState(() => profile.levelExp = val!),
@@ -168,9 +188,23 @@ class _ProgrammerProfilePageState extends State<ProgrammerProfilePage> {
       children: allServices.map((service) {
         bool isSelected = profile.experians.contains(service.id);
         return FilterChip(
-          label: Text(service.featureName, style: GoogleFonts.lexend(fontSize: 12)),
+          label: Text(
+            service.featureName,
+            style: GoogleFonts.lexend(
+              fontSize: 12,
+              color: isSelected ? AppColors.primaryDark : AppColors.text(context),
+            ),
+          ),
           selected: isSelected,
-          selectedColor: AppColors.primary.withOpacity(0.2),
+          selectedColor: AppColors.primary.withOpacity(0.18),
+          backgroundColor: AppColors.surface(context),
+          side: BorderSide(
+            color: isSelected
+                ? AppColors.primary.withOpacity(0.5)
+                : (Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.darkBorder
+                    : AppColors.lightBorder),
+          ),
           checkmarkColor: AppColors.primary,
           onSelected: (selected) {
             setState(() {
@@ -191,7 +225,11 @@ class _ProgrammerProfilePageState extends State<ProgrammerProfilePage> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Text(
         title,
-        style: GoogleFonts.lexend(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primary),
+        style: GoogleFonts.lexend(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: AppColors.primary,
+        ),
       ),
     );
   }

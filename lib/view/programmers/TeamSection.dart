@@ -1,4 +1,4 @@
-import 'package:dozzax/l10n/app_localizations.dart';
+import 'package:dozzax/l10n/string_extensions.dart';
 import 'package:dozzax/constructor/ProgrammerConstractor.dart';
 import 'package:dozzax/view/programmers/ProgrammerCard.dart';
 import 'package:dozzax/theme/app_colors.dart';
@@ -14,7 +14,6 @@ class TeamSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isUth = Supabase.instance.client.auth.currentUser != null;
     bool isProgrammer = profile.activate; // افتراض أن تفعيل البروفايل يعني أنه مبرمج
@@ -27,7 +26,7 @@ class TeamSection extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "فريق خبراء Dozza X",
+                "فريق خبراء Dozza X".tr(context),
                 style: GoogleFonts.lexend(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? AppColors.darkText : AppColors.lightText),
               ),
 
@@ -36,7 +35,7 @@ class TeamSection extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () => Navigator.pushNamed(context, '/login'),
                   icon: const Icon(Icons.person_add_alt_1, size: 18),
-                  label: Text("انضم إلينا", style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
+                  label: Text("انضم إلينا".tr(context), style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
                   style: TextButton.styleFrom(foregroundColor: AppColors.primary, padding: const EdgeInsets.symmetric(horizontal: 16)),
                 ),
 
@@ -44,7 +43,7 @@ class TeamSection extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () => showAddProgrammerDialog(context),
                   icon: const Icon(Icons.person_add_alt_1, size: 18),
-                  label: Text("انضم إلينا", style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
+                  label: Text("انضم إلينا".tr(context), style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
                   style: TextButton.styleFrom(foregroundColor: AppColors.primary, padding: const EdgeInsets.symmetric(horizontal: 16)),
                 ),
 
@@ -52,7 +51,7 @@ class TeamSection extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () => Navigator.pushNamed(context, '/profile'),
                   icon: const Icon(Icons.person_add_alt_1, size: 18),
-                  label: Text("عرض البروفايل", style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
+                  label: Text("عرض البروفايل".tr(context), style: GoogleFonts.lexend(fontWeight: FontWeight.w600)),
                   style: TextButton.styleFrom(foregroundColor: AppColors.primary, padding: const EdgeInsets.symmetric(horizontal: 16)),
                 ),
             ],
@@ -108,17 +107,17 @@ class TeamSection extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("تقدم كا مبرمج لـ Dozza X"),
+        title: Text("تقدم كمبرمج في Dozza X".tr(context)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text("هل أنت متأكد أنك تريد الانضمام إلى فريق خبراء Dozza X؟"),
+            Text("هل أنت متأكد أنك تريد الانضمام إلى فريق خبراء Dozza X؟".tr(context)),
             const SizedBox(height: 10),
             // يمكنك إضافة Dropdown لاختيار الـ UserRole هنا
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("إلغاء")),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text("إلغاء".tr(context))),
           ElevatedButton(
             onPressed: () {
               profile.activate = true; // تفعيل المشروع في البروفايل
@@ -127,7 +126,7 @@ class TeamSection extends StatelessWidget {
               Navigator.pop(context);
               Navigator.pushNamed(context, '/profile'); // الانتقال لصفحة البروفايل بعد الانضمام
             },
-            child: const Text("حفظ"),
+            child: Text("حفظ".tr(context)),
           ),
         ],
       ),

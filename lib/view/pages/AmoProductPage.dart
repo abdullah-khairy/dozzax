@@ -3,11 +3,16 @@ import 'package:dozzax/constructor/myProjects/PricingPlanConstractor.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dozzax/theme/app_colors.dart';
+import 'package:dozzax/l10n/app_localizations.dart';
+import 'package:dozzax/utils/currency_amounts.dart';
+import 'package:dozzax/l10n/string_extensions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AmoProductPage extends StatefulWidget {
-  const AmoProductPage({Key? key}) : super(key: key);
+  const AmoProductPage({Key? key, this.projectId}) : super(key: key);
+
+  final int? projectId;
 
   @override
   State<AmoProductPage> createState() => _AmoProductPageState();
@@ -25,9 +30,7 @@ class _AmoProductPageState extends State<AmoProductPage> {
   }
 
   Future<AmoProductConstractor?> _fetchAmoProduct() async {
-    // إذا كان الـ ID نول (بسبب الـ Reload)، ابحث عنه في الذاكرة المحلية
-    final prefs = await SharedPreferences.getInstance();
-    int? finalId = prefs.getInt('last_project_id'); // جلب الـ ID أو تعيين -1 إذا لم يكن موجوداً
+    final finalId = widget.projectId ?? (await SharedPreferences.getInstance()).getInt('last_project_id');
 
     if (finalId != null) {
       final data = await AmoProductConstractor(title: '', description: '', imageUrl: '').getRow(finalId);
@@ -46,7 +49,7 @@ class _AmoProductPageState extends State<AmoProductPage> {
       backgroundColor: isDark ? AppColors.darkBg : AppColors.lightBg,
       // 3. التحقق من أن _amoData ليس نول قبل تشغيل FutureBuilder
       body: _amoData == null
-          ? const Center(child: Text("برجاء العودة لصفحة المعرض واختيار مشروع"))
+          ? Center(child: Text("برجاء العودة لصفحة المعرض واختيار مشروع".tr(context)))
           : FutureBuilder<AmoProductConstractor?>(
               future: _amoData,
               builder: (context, snapshot) {
@@ -55,7 +58,7 @@ class _AmoProductPageState extends State<AmoProductPage> {
                 }
 
                 if (snapshot.hasError || !snapshot.hasData || snapshot.data == null) {
-                  return const Center(child: Text("تعذر تحميل بيانات المشروع"));
+                  return Center(child: Text("تعذر تحميل بيانات المشروع".tr(context)));
                 }
 
                 final product = snapshot.data!;
@@ -63,7 +66,7 @@ class _AmoProductPageState extends State<AmoProductPage> {
                   child: Column(
                     children: [
                       _buildAmoHero(context, product),
-                      _buildPlatformAvailability(context, product), // تمرير كائن المنتج لعرض الروابط
+                      // _buildPlatformAvailability(context, product), // تمرير كائن المنتج لعرض الروابط
                       _buildFeaturesSection(context, product),
                       _buildPricingSection(context, product),
                       _buildActionSection(context),
@@ -108,7 +111,7 @@ class _AmoProductPageState extends State<AmoProductPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildTag("ENTERPRISE POS SOLUTION"),
+                _buildTag(AppLocalizations.of(context).enterprisePosTitle),
                 const SizedBox(height: 25),
                 Text(
                   product.title,
@@ -117,7 +120,8 @@ class _AmoProductPageState extends State<AmoProductPage> {
                 const SizedBox(height: 25),
                 Text(product.description, style: GoogleFonts.lexend(fontSize: 18, color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary, height: 1.6)),
                 const SizedBox(height: 45),
-                _buildModernButton(context, "Get Started Now", Icons.rocket_launch),
+                // _buildModernButton(context, "Get Started Now", Icons.rocket_launch),
+                _buildPlatformAvailability(context, product), // تمرير كائن المنتج لعرض الروابط
               ],
             ),
           ),
@@ -133,21 +137,31 @@ class _AmoProductPageState extends State<AmoProductPage> {
       // ... التنسيق الخاص بك
       child: Column(
         children: [
-          Text("AVAILABLE ON ALL PLATFORMS", style: GoogleFonts.lexend(color: AppColors.primary, letterSpacing: 3)),
+          Text(AppLocalizations.of(context).availableOnAllPlatforms, style: GoogleFonts.lexend(color: AppColors.primary, letterSpacing: 3)),
           const SizedBox(height: 40),
+          Text(
+            'اختر المنصة لفتح رابط التحميل أو تنزيل ملف البرنامج.'.tr(context),
+            textAlign: TextAlign.center,
+            style: GoogleFonts.lexend(color: Theme.of(context).brightness == Brightness.dark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
+          ),
+          const SizedBox(height: 24),
           Wrap(
             alignment: WrapAlignment.center,
             spacing: 50,
             runSpacing: 30,
             children: [
-              if (product.projectLinks?.macOS != null) _platformItem(context, Icons.apple, "macOS", product.projectLinks!.macOS!),
-              if (product.projectLinks?.windows != null) _platformItem(context, Icons.window, "Windows", product.projectLinks!.windows!),
-              if (product.projectLinks?.iOS != null) _platformItem(context, Icons.phone_iphone, "iOS", product.projectLinks!.iOS!),
-              Column(
+              if (_hasPlatformLink(product.projectLinks?.macOS)) _platformItem(context, Icons.apple, "macOS", product.projectLinks!.macOS!.trim()),
+              if (_hasPlatformLink(product.projectLinks?.windows)) _platformItem(context, Icons.window, "Windows", product.projectLinks!.windows!.trim()),
+              if (_hasPlatformLink(product.projectLinks?.iOS)) _platformItem(context, Icons.phone_iphone, "iOS", product.projectLinks!.iOS!.trim()),
+              Row(
+                spacing: 20,
                 mainAxisSize: MainAxisSize.min,
-                children: [if (product.projectLinks?.tester != null) _platformItem(context, Icons.group, "Teste Android", product.projectLinks!.tester!), if (product.projectLinks?.android != null) _platformItem(context, Icons.android, "Android", product.projectLinks!.android!)],
+                children: [
+                  if (_hasPlatformLink(product.projectLinks?.tester)) _platformItem(context, Icons.group, Localizations.localeOf(context).languageCode == 'en' ? "Android Test" : "اختبار Android", product.projectLinks!.tester!.trim()),
+                  if (_hasPlatformLink(product.projectLinks?.android)) _platformItem(context, Icons.android, "Android", product.projectLinks!.android!.trim()),
+                ],
               ),
-              if (product.projectLinks?.web != null) _platformItem(context, Icons.language, "Web Dashboard", product.projectLinks!.web!),
+              if (_hasPlatformLink(product.projectLinks?.web)) _platformItem(context, Icons.language, "Web Dashboard", product.projectLinks!.web!.trim()),
             ],
           ),
         ],
@@ -155,30 +169,31 @@ class _AmoProductPageState extends State<AmoProductPage> {
     );
   }
 
+  bool _hasPlatformLink(String? url) => url?.trim().isNotEmpty == true;
+
   // تعديل دالة _platformItem لتستقبل الرابط وتنفذه
   Widget _platformItem(BuildContext context, IconData icon, String label, String url) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: () async {
-          final uri = Uri.parse(url);
-          if (await canLaunchUrl(uri)) {
-            await launchUrl(uri);
+          final uri = Uri.tryParse(url.trim());
+          if (uri == null || !uri.hasAuthority || (uri.scheme != 'https' && uri.scheme != 'http')) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('رابط التنزيل غير صالح.'.tr(context))));
+            return;
+          }
+          try {
+            final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+            if (!launched && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح رابط التنزيل.'.tr(context))));
+            }
+          } catch (error) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Localizations.localeOf(context).languageCode == 'en' ? 'Could not open the download link: $error' : 'تعذر فتح رابط التنزيل: $error')));
+            }
           }
         },
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: isDark ? Colors.white : AppColors.primary, size: 28),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: GoogleFonts.lexend(color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary, fontWeight: FontWeight.w500),
-            ),
-          ],
-        ),
+        child: _buildModernButton(context, label, icon),
       ),
     );
   }
@@ -190,10 +205,10 @@ class _AmoProductPageState extends State<AmoProductPage> {
       padding: const EdgeInsets.symmetric(vertical: 100, horizontal: 50),
       child: Column(
         children: [
-          Text("CORE ENGINE", style: GoogleFonts.lexend(color: AppColors.primary, letterSpacing: 3)),
+          Text(AppLocalizations.of(context).coreEngine, style: GoogleFonts.lexend(color: AppColors.primary, letterSpacing: 3)),
           const SizedBox(height: 10),
           Text(
-            "Enterprise-Grade Features",
+            AppLocalizations.of(context).coreEngineFeatures,
             style: GoogleFonts.lexend(fontSize: 32, fontWeight: FontWeight.bold, color: isDark ? AppColors.darkText : AppColors.lightText),
           ),
           const SizedBox(height: 70),
@@ -216,7 +231,7 @@ class _AmoProductPageState extends State<AmoProductPage> {
       padding: const EdgeInsets.symmetric(vertical: 100, horizontal: 50),
       child: Column(
         children: [
-          Text("CHOOSE YOUR PLAN", style: GoogleFonts.lexend(color: AppColors.primary, letterSpacing: 3)),
+          Text(AppLocalizations.of(context).chooseYourPlan, style: GoogleFonts.lexend(color: AppColors.primary, letterSpacing: 3)),
           const SizedBox(height: 70),
           Wrap(
             spacing: 30,
@@ -294,20 +309,20 @@ class _AmoProductPageState extends State<AmoProductPage> {
       width: 320,
       padding: const EdgeInsets.all(40),
       decoration: BoxDecoration(
-        color: plan?.isFeatured == true ? (isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF0F0FF)) : (isDark ? AppColors.darkSurface : AppColors.lightSurface),
+        color: plan.isFeatured ? (isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF0F0FF)) : (isDark ? AppColors.darkSurface : AppColors.lightSurface),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: plan?.isFeatured == true ? AppColors.primary : Colors.white10, width: 2),
+        border: Border.all(color: plan.isFeatured ? AppColors.primary : (isDark ? AppColors.darkBorder : AppColors.lightBorder), width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(plan.planName, style: GoogleFonts.lexend(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 15),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("\$", style: GoogleFonts.lexend(fontSize: 20, color: AppColors.primary)),
-              Text(plan.price, style: GoogleFonts.lexend(fontSize: 45, fontWeight: FontWeight.bold)),
-              const Text("/mo", style: TextStyle(color: Colors.white38)),
+              Text(_priceInEgp(plan.price), style: GoogleFonts.lexend(fontSize: 30, fontWeight: FontWeight.bold)),
+              Text(AppLocalizations.of(context).pricePerMonth, style: TextStyle(color: AppColors.secondaryText(context))),
             ],
           ),
           const SizedBox(height: 30),
@@ -319,7 +334,7 @@ class _AmoProductPageState extends State<AmoProductPage> {
                     children: [
                       Icon(Icons.check_circle, size: 16, color: AppColors.primary),
                       const SizedBox(width: 10),
-                      Text(f),
+                      Expanded(child: Text(f)),
                     ],
                   ),
                 ),
@@ -332,21 +347,34 @@ class _AmoProductPageState extends State<AmoProductPage> {
     );
   }
 
+  String _priceInEgp(String price) {
+    final amountUsd = num.tryParse(price);
+    if (amountUsd == null) return price;
+    return CurrencyAmounts.formatEgp(CurrencyAmounts.usdToEgp(amountUsd));
+  }
+
   Widget _buildModernButton(BuildContext context, String text, IconData? icon, {bool isOutline = false}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = isOutline && isDark
+        ? Colors.white
+        : isOutline
+        ? AppColors.primary
+        : Colors.white;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 35, vertical: 18),
       decoration: BoxDecoration(
         color: isOutline ? Colors.transparent : AppColors.primary,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: AppColors.primary),
+        gradient: isOutline ? null : LinearGradient(colors: [AppColors.primary, AppColors.primary.withOpacity(0.6)], begin: Alignment.topLeft, end: Alignment.bottomRight),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 20, color: Colors.white), const SizedBox(width: 10)],
+          if (icon != null) ...[Icon(icon, size: 20, color: foreground), const SizedBox(width: 10)],
           Text(
             text,
-            style: GoogleFonts.lexend(fontWeight: FontWeight.bold, color: Colors.white),
+            style: GoogleFonts.lexend(fontWeight: FontWeight.bold, color: foreground),
           ),
         ],
       ),
@@ -377,11 +405,11 @@ class _AmoProductPageState extends State<AmoProductPage> {
       child: Column(
         children: [
           Text(
-            "Experience the power of DozzaX",
+            AppLocalizations.of(context).experiencePower,
             style: GoogleFonts.lexend(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.white),
           ),
           const SizedBox(height: 40),
-          _buildModernButton(context, "Schedule a Live Demo", Icons.calendar_month, isOutline: true),
+          _buildModernButton(context, AppLocalizations.of(context).scheduleDemo, Icons.calendar_month, isOutline: true),
         ],
       ),
     );
